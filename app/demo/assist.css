@@ -163,7 +163,7 @@ html:has(.la[data-theme="dark"]), body:has(.la[data-theme="dark"]) { background:
 .la-meta i { flex: 1; }
 .la-meta button + button { margin-left: 18px; }
 .la-meta button { display: inline-flex; align-items: center; gap: 6px; font-family: Inter, sans-serif; font-size: 14px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
-.la-code { margin: 14px 0 0; max-height: 360px; overflow: auto; background: #111111; color: #ededed; border-radius: 8px; padding: 16px 18px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; animation: la-rise 0.22s ease-out both; }
+.la-code { margin: 14px 0 0; max-height: 440px; overflow: auto; background: #111111; color: #ededed; border-radius: 8px; padding: 16px 18px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15.5px; line-height: 1.6; white-space: pre-wrap; animation: la-rise 0.22s ease-out both; }
 .la[data-theme="dark"] .la-code { background: #000; border: 1px solid var(--line); }
 .la-fail { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px !important; color: var(--red); font-size: 15px; }
 .la-fail svg { flex: none; margin-top: 4px; }
@@ -357,3 +357,8 @@ html:has(.la[data-theme="dark"]), body:has(.la[data-theme="dark"]) { background:
 @media (prefers-reduced-motion: reduce) {
   .la *, .la *::before { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* presentation scale */
+.la.app { zoom: 1.15; height: calc(100dvh / 1.15); }
+@media (min-width: 1800px) { .la.app { zoom: 1.35; height: calc(100dvh / 1.35); } }
+@media (min-width: 2400px) { .la.app { zoom: 1.7; height: calc(100dvh / 1.7); } }
