@@ -1,6 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import type { Mode, RunTrace } from "../travel-lab/src/types";
+import { STERLING_DATASET, STERLING_QUESTIONS, ledgerFeed } from "../travel-lab/src/lifafa.data.ts";
 
 interface Recording {
   id: string;
@@ -69,10 +70,13 @@ export async function hostedDemo(request: Request, endpoint: string): Promise<Re
       ready: true, executionMode: "recorded", hosting: "vercel",
       providerConfigured: false, model: saved[0]?.model || null,
       sdkVersion: "1.1.3", dataset: "travel-fixtures-2026-11-v1", busy: false,
+      sterling: { dataset: STERLING_DATASET, questions: STERLING_QUESTIONS },
       grafana: { ready: grafanaReady, url: dashboard, hosted: true },
-      recordings: saved.map(({ traces, ...record }) => ({ ...record, modes: traces.map((trace) => trace.mode) })),
+      recordings: saved.map(({ traces, ...record }) => ({ ...record, domain: traces[0]?.domain || "travel", modes: traces.map((trace) => trace.mode) })),
     });
   }
+  if (endpoint === "feed" && request.method === "GET") return json(ledgerFeed());
+  if (endpoint === "pulse" && request.method === "GET") return json({ points: [], totals: {}, ambient: false });
   if (endpoint === "sources" && request.method === "GET") {
     return json({
       files: await Promise.all(sourceFiles.map(async (path) => ({ path, code: await readFile(join(process.cwd(), path), "utf8") }))),

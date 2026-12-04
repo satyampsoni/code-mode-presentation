@@ -1,6 +1,6 @@
 import "@fontsource-variable/geist";
-import "./demo.css";
-import DemoWorkbench from "../../components/demo-workbench";
+import "./assist.css";
+import AssistConsole from "../../components/assist-console";
 export default function DemoPage() {
-  return <DemoWorkbench />;
+  return <AssistConsole />;
 }
