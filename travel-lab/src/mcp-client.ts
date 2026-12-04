@@ -1,11 +1,12 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { fileURLToPath } from "node:url";
-import type { Mode } from "./types.js";
+import type { Domain, Mode } from "./types.js";
 export async function connectMcp(
   mode: Mode,
   catalogSize: number,
   onToolEvent?: (event: Record<string, unknown>) => void,
+  domain: Domain = "travel",
 ) {
   // Deliberately do not pass provider credentials into the capability server.
   const transport = new StdioClientTransport({
@@ -14,6 +15,7 @@ export async function connectMcp(
     env: {
       PATH: process.env.PATH || "",
       TRAVEL_MODE: mode,
+      LAB_DOMAIN: domain,
       TRAVEL_CATALOG_SIZE: String(catalogSize),
       NITRO_MCP_PROTOCOL_VERSION: "2025-06-18",
     },

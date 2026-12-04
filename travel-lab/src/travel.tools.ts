@@ -17,7 +17,7 @@ export const definitions: {
   {
     name: "search_flights",
     description:
-      "Search the Exasol fare warehouse by origin and destination (IATA or city). Current offers are the latest month of fare history. Pass historyMonths (1-12) to aggregate historical fares, return the cheapest month, and compare airlines whose baggage policy includes at least 20 kg. Without historyMonths, returns {dataset, flights: [{id, airline, airlineCode, price, seats, from, to, via, durationMinutes, currency}]}. Use result.flights and flight id. Results are sorted by price ascending and exclude sold-out flights unless availableOnly is false. Baggage for one current offer is a separate lookup.",
+      "Search the Exasol fare warehouse by origin and destination (IATA or city). Without history, returns the latest month as {dataset, flights: [{id, airline, airlineCode, price, seats, from, to, via, durationMinutes, currency}]}, sorted by price, excluding sold-out flights unless availableOnly is false. Pass history true to read one calendar month per call: cheapest fare plus airlines whose checked baggage is at least 20 kg, and nextCursor. Pass that nextCursor to read the following month. Cursors cannot be invented or skipped. Baggage for one current offer is a separate lookup.",
     inputSchema: z.object({
       from: z.string().describe("Origin IATA or city, e.g. BLR or Bengaluru"),
       to: z.string().describe("Destination IATA or city, e.g. SYD or Sydney"),
@@ -27,13 +27,14 @@ export const definitions: {
         .optional()
         .describe("Exclusive upper price bound in INR"),
       availableOnly: z.boolean().default(true).describe("Return only flights with seats by default; false includes sold-out fixtures"),
-      historyMonths: z
-        .number()
-        .int()
-        .min(1)
-        .max(12)
+      history: z
+        .boolean()
         .optional()
-        .describe("Aggregate this many months of Exasol fare history instead of returning current offers"),
+        .describe("Read fare history one month per call instead of the latest bookable offers"),
+      cursor: z
+        .string()
+        .optional()
+        .describe("nextCursor from the previous history page. Omit on the first page."),
     }),
   },
   {
