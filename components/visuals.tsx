@@ -80,10 +80,16 @@ export function Node({
             <img src="/chatgpt-logo.svg" alt="" width={28} height={28} />
             <img src="/claude-logo.svg" alt="" width={28} height={28} />
           </>
-        ) : /^(travel )?mcp$/i.test(title) ? (
+        ) : /^(travel |banking |lifafa )?mcp$/i.test(title) ? (
           <img src="/mcp-logo.svg" alt="" width={28} height={28} />
         ) : /^execute$/i.test(title) || /sandboxed javascript/i.test(title) ? (
           <img src="/execute-logo.svg" alt="" width={28} height={28} />
+        ) : /^(payments|upi)$/i.test(title) ? (
+          <IndianRupee size={28} strokeWidth={1.5} />
+        ) : /^(policy|limits)$/i.test(title) ? (
+          <Check size={28} strokeWidth={1.5} />
+        ) : /^(watchlist|payees)$/i.test(title) ? (
+          <Database size={28} strokeWidth={1.5} />
         ) : /^flights$/i.test(title) ? (
           <Plane size={28} strokeWidth={1.5} />
         ) : /^pricing$/i.test(title) ? (
