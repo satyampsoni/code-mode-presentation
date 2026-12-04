@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpRight,
   Braces,
   Check,
   Database,
   Github,
-  Layers,
   Play,
   Search,
   Slack,
@@ -22,7 +22,7 @@ import {
   ToolGrid,
   Metric,
 } from "./visuals";
-import { workflow } from "../lib/slides";
+import { EnterpriseReview, HandsPoll, Quiz, SandboxPlayground, quizzes } from "./interactive";
 const adoptionScreenshots = [
   {
     image: "/claude-code-mode-announcement.png",
@@ -49,8 +49,85 @@ const adoptionScreenshots = [
     href: "https://x.com/KentonVarda/status/2122813445645189234",
   },
 ];
-export function SlideContent({ index }: { index: number }) {
-  if (index === 9) {
+const apiRows = [
+  ["list_payments", "listPayments(vpa: string): Payment[]"],
+  ["get_policy", "getPolicy(vpa: string): Policy"],
+  ["screen_payee", "screenPayee(name: string): Screen"],
+  ["get_account", "getAccount(vpa: string): Account"],
+] as const;
+const sdkSource = `interface Sterling {
+  listPayments(vpa: string): Promise<Payment[]>
+  getPolicy(vpa: string): Promise<Policy>
+  screenPayee(name: string): Promise<Screen>
+  getAccount(vpa: string): Promise<Account>
+}
+
+const payments = await sterling.listPayments("meera@sterling");`;
+function ApiToSdk() {
+  const [run, setRun] = useState(0);
+  const [phase, setPhase] = useState(0);
+  useEffect(() => {
+    setPhase(0);
+    const sdk = setTimeout(() => setPhase(1), 800);
+    const call = setTimeout(() => setPhase(2), 1700);
+    return () => {
+      clearTimeout(sdk);
+      clearTimeout(call);
+    };
+  }, [run]);
+  return (
+    <>
+      <p className="lede">Each tool becomes one function in a small library the model can write code against</p>
+      <div className="sdk-build" key={run}>
+        <div className="sdk-apis">
+          {apiRows.map(([tool], i) => (
+            <motion.div
+              key={tool}
+              className="api-tool"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                scale: phase >= 1 ? 0.98 : 1,
+              }}
+              transition={{ delay: i * 0.1, duration: 0.35 }}
+            >
+              <span className="dot amber" />
+              <code>{tool}</code>
+            </motion.div>
+          ))}
+        </div>
+        <motion.span
+          className="api-arrow"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: phase >= 1 ? 1 : 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          →
+        </motion.span>
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: phase >= 1 ? 1 : 0, y: phase >= 1 ? 0 : 16 }}
+          transition={{ duration: 0.4 }}
+        >
+          <CodeEditor title="sterling.ts" code={sdkSource} active={phase >= 2 ? 7 : -1} />
+        </motion.div>
+      </div>
+      <div className="play-row">
+        <button className="subtle-button" onClick={() => setRun((value) => value + 1)}>
+          <Play size={17} /> Replay SDK
+        </button>
+        <span>The tool still runs as before. The library is just the shape the model sees.</span>
+      </div>
+    </>
+  );
+}
+export function SlideContent({ id }: { id: string }) {
+  if (id === "poll") return <HandsPoll />;
+  if (id in quizzes) return <Quiz id={id} />;
+  if (id === "playground") return <SandboxPlayground />;
+  if (id === "enterprise") return <EnterpriseReview />;
+  if (id === "12") {
     const screenshot = adoptionScreenshots[0];
     return (
       <figure className="announcement-slide">
@@ -65,8 +142,8 @@ export function SlideContent({ index }: { index: number }) {
       </figure>
     );
   }
-  if (index === 10) return <AdoptionGallery />;
-  if (index === 0)
+  if (id === "13") return <AdoptionGallery />;
+  if (id === "0")
     return (
       <div className="title-slide title-centered">
         <div className="nitrostack-title-brand">
@@ -97,10 +174,10 @@ export function SlideContent({ index }: { index: number }) {
         </div>
       </div>
     );
-  if (index === 1)
+  if (id === "1")
     return (
       <>
-        <p className="lede">MCP connects models to tools, data, and reusable prompts</p>
+        <p className="lede">A model can only read and write text. To do anything, it needs a way to reach your systems</p>
         <div className="hands-diagram">
           <Reveal>
             <div className="isolated">
@@ -139,10 +216,14 @@ export function SlideContent({ index }: { index: number }) {
             ))}
           </div>
         </div>
+        <p className="plain-words">
+          <b>In plain words</b> MCP is a standard plug. Connect a system once, and any AI app that
+          speaks MCP can use it.
+        </p>
         <div className="three-primitives">
           {[
-            [Zap, "Tools", "Perform actions"],
-            [Database, "Resources", "Access data"],
+            [Zap, "Tools", "Actions the model can ask for"],
+            [Database, "Resources", "Data it can read"],
             [Braces, "Prompts", "Reusable instructions"],
           ].map(([Icon, title, copy]) => (
             <div key={String(title)}>
@@ -156,7 +237,8 @@ export function SlideContent({ index }: { index: number }) {
         </div>
       </>
     );
-  if (index === 2)
+  if (id === "2") return <McpToolCalling />;
+  if (id === "3")
     return (
       <>
         <div className="split discovery">
@@ -164,20 +246,20 @@ export function SlideContent({ index }: { index: number }) {
             <div className="small-flow">
               <Node title="Claude Code" icon="terminal" />
               <Connector />
-              <Node title="Travel MCP" tone="blue" icon="network" />
+              <Node title="Sterling MCP" tone="blue" icon="network" />
             </div>
-            <Terminal title="claude-code — travel-mcp">
+            <Terminal title="claude-code — sterling">
               <p>
                 <span className="terminal-green">❯</span> Discover the available
-                travel tools
+                Sterling tools
               </p>
               <p className="terminal-muted">MCP request, tools/list</p>
               {[
-                "search_flights",
-                "compare_fares",
-                "check_availability",
-                "search_hotels",
-                "get_booking_status",
+                "list_payments",
+                "get_policy",
+                "screen_payee",
+                "get_account",
+                "get_payee",
               ].map((s, i) => (
                 <Reveal delay={i * 0.2} key={s}>
                   <div className="tool-terminal-row">
@@ -189,12 +271,19 @@ export function SlideContent({ index }: { index: number }) {
               ))}
             </Terminal>
           </div>
+          <div className="tool-spec">
           <CodeEditor
             title="tool.schema.json"
             code={
-              '{\n  "name": "search_flights",\n  "description": "Find flights by route",\n  "inputSchema": {\n    "type": "object",\n    "properties": {\n      "from": { "type": "string" },\n      "to": { "type": "string" }\n    },\n    "required": ["from", "to"]\n  }\n}'
+              '{\n  "name": "list_payments",\n  "description": "List UPI payments for a VPA",\n  "inputSchema": {\n    "type": "object",\n    "properties": {\n      "vpa": { "type": "string" },\n      "months": { "type": "number" }\n    },\n    "required": ["vpa"]\n  }\n}'
             }
           />
+          <ul className="spec-legend">
+            <li><code>name</code> what the model calls it</li>
+            <li><code>description</code> how the model decides when to use it</li>
+            <li><code>inputSchema</code> what it needs to run</li>
+          </ul>
+          </div>
         </div>
         <div className="catalogs">
           {[5, 100, 1000].map((n, i) => (
@@ -224,8 +313,8 @@ export function SlideContent({ index }: { index: number }) {
         </a>
       </>
     );
-  if (index === 3) return <ContextSimulator />;
-  if (index === 4)
+  if (id === "4") return <ContextSimulator />;
+  if (id === "5")
     return (
       <>
         <p className="lede">Larger catalogs add context and tool-selection costs</p>
@@ -254,7 +343,7 @@ export function SlideContent({ index }: { index: number }) {
         </ul>
       </>
     );
-  if (index === 6)
+  if (id === "10")
     return (
       <figure className="announcement-slide">
         <img
@@ -268,86 +357,11 @@ export function SlideContent({ index }: { index: number }) {
         </figcaption>
       </figure>
     );
-  if (index === 5)
-    return (
-      <>
-        <p className="lede">Let the model compose calls to the same tools</p>
-        <div className="comparison-panels">
-          <div className="panel">
-            <div className="panel-label">
-              <span className="dot amber" />
-              Tool calling
-            </div>
-            <div className="fan-diagram">
-              <Node title="Language model" />
-              <Connector tone="amber" />
-              <div className="mini-tools">
-                {[
-                  "search_flights",
-                  "compare_fares",
-                  "check_baggage",
-                  "search_hotels",
-                ].map((s, i) => (
-                  <Reveal delay={i * 0.18} key={s}>
-                    <span>
-                      {s}
-                    </span>
-                  </Reveal>
-                ))}
-              </div>
-            </div>
-            <p className="panel-caption">Individual tool schemas in model context</p>
-          </div>
-          <div className="panel code-panel">
-            <div className="panel-label">
-              <span className="dot purple" />
-              Code Mode
-            </div>
-            <div className="code-architecture">
-              <Node title="LLM" sub="Claude" />
-              <Connector tone="blue" />
-              <Node title="Execute" tone="blue" icon="code" />
-              <Connector tone="cyan" />
-              <Node title="Typed SDK" tone="cyan" icon="box" />
-            </div>
-            <div className="capability-strip">
-              <Layers size={18} /> The same underlying tools
-            </div>
-            <p className="panel-caption">
-              A script controls the sequence of tool calls
-            </p>
-          </div>
-        </div>
-        <div className="schema-transform">
-          <div>
-            <span className="eyebrow">From schema to interface</span>
-            <pre className="schema-before amber-text">
-              {
-                '{ "name": "search_flights",\n  "inputSchema": { "type": "object",\n    "properties": { "from": {"type":"string"},\n                    "to": {"type":"string"} } } }'
-              }
-            </pre>
-            <code className="cyan-text">
-              {"→ searchFlights(from: string, to: string)"}
-            </code>
-          </div>
-          <CodeEditor
-            title="generated-workflow.ts"
-            code={
-              'const flights = await travel.searchFlights("BLR", "SYD");\nreturn flights.sort((a, b) => a.price - b.price)[0];'
-            }
-          />
-        </div>
-        <p className="footnote">
-          Compact types help. Large catalogs still need selective discovery.
-        </p>
-      </>
-    );
-  if (index === 7) return <ExecutionComparison />;
-  if (index === 8) return <Anatomy />;
-  if (index === 11) return <Workflow />;
-  if (index === 12) return <Discovery />;
-  if (index === 13) return <Sandbox />;
-  if (index === 14)
+  if (id === "7") return <SandboxInternals />;
+  if (id === "9") return <ApiToSdk />;
+  if (id === "15") return <Discovery />;
+  if (id === "16") return <Sandbox />;
+  if (id === "17")
     return (
       <>
         <div className="exasol-layout">
@@ -426,7 +440,7 @@ export function SlideContent({ index }: { index: number }) {
               <CodeEditor
                 title="analytics.ts"
                 code={
-                  'const history = await exasol.execute(\n  "SELECT month, MIN(fare_inr) FROM fare_history WHERE origin = \'BLR\' AND destination = \'SYD\' GROUP BY 1"\n);\nconst airlines = await exasol.execute(\n  "SELECT airline, checked_kg, MIN(fare_inr) FROM fare_history JOIN baggage_policy USING (airline_code) WHERE checked_kg >= 20 GROUP BY 1, 2"\n);\nreturn { history, airlines };'
+                  "const months = await exasol.execute(\n  \"SELECT month, SUM(amount_inr) FROM upi \" +\n  \"WHERE vpa = 'meera@sterling' AND amount_inr >= 100000 \" +\n  \"GROUP BY 1\"\n);\nconst listed = await exasol.execute(\n  \"SELECT payee, listed FROM upi JOIN watchlist USING (payee) \" +\n  \"WHERE vpa = 'meera@sterling'\"\n);\nreturn { months, listed };"
                 }
               />
             </Reveal>
@@ -455,12 +469,12 @@ export function SlideContent({ index }: { index: number }) {
         </p>
       </>
     );
-  if (index === 15)
+  if (id === "18")
     return (
       <>
         <div className="nitro-layout">
           <div>
-            <p className="lede">The same travel tools, with Code Mode enabled</p>
+            <p className="lede">The same Sterling tools, with Code Mode enabled</p>
             <div className="nitro-architecture">
               <Node title="Claude Code" sub="The agent" icon="terminal" />
               <Connector />
@@ -479,7 +493,7 @@ export function SlideContent({ index }: { index: number }) {
               />
             </div>
             <div className="nitro-tools">
-              {["Flights", "Pricing", "Baggage"].map((s) => (
+              {["UPI", "Limits", "Payees"].map((s) => (
                 <Node key={s} title={s} tone="green" icon="box" />
               ))}
             </div>
@@ -492,15 +506,15 @@ export function SlideContent({ index }: { index: number }) {
               <br />
               with Code Mode
             </h3>
-            <p>Discover tools, write the workflow, run it</p>
+            <p>Sterling Assist: ask a question, see the answer, then look under the hood</p>
             <a href="/demo" className="primary-button">
-              <Play size={19} fill="currentColor" /> Open execution lab
+              <Play size={19} fill="currentColor" /> Open Sterling Assist
             </a>
             <span className="demo-time">04:45 live walkthrough</span>
           </div>
         </div>
         <p className="footnote">
-          The lab runs the same travel tools in both modes.
+          The console runs the same tools in both modes. Synthetic data, real runs.
         </p>
       </>
     );
@@ -660,47 +674,90 @@ function ContextSimulator() {
     </>
   );
 }
-function ExecutionComparison() {
-  const [step, setStep] = useState(0),
-    [running, setRunning] = useState(false);
+const mcpTurns = [
+  [0, "user", "The shaadi question", "The first message. No UPI lookup has run yet."],
+  [2, "tool", "tools/call · list_payments", "The model asks. Sterling runs it."],
+  [3, "context", "22 UPI payments", "Appended to the conversation. The next turn sees them."],
+  [4, "tool", "tools/call · get_policy", "Called again, now that the payments are in context."],
+  [5, "context", "4 over ₹1 lakh", "Payments above the Sterling limit are appended too."],
+  [6, "tool", "tools/call · screen_payee", "The model asks Sterling to check the payee."],
+  [7, "context", "Watchlist hit", "DJ Rocky is appended before the answer."],
+  [8, "answer", "Final answer", "Written from the request plus every result above."],
+] as const;
+const mcpNarration = [
+  "The host sends the request to the model, along with the tools it may call.",
+  "The model cannot see the UPI history itself. It chooses list_payments.",
+  "It does not run the tool. It returns a tools/call, and Sterling lists the payments.",
+  "Twenty-two UPI payments come back. The host appends them and calls the model again.",
+  "The model now sees those payments, so it asks Sterling for the ₹1,00,000 limit.",
+  "Four payments are over ₹1,00,000. That result is appended as well.",
+  "The model asks Sterling to screen the payee.",
+  "DJ Rocky is on the watchlist. That hit is appended before the answer.",
+  "The model writes the answer from the UPI history plus every result. The shaadi theory holds up.",
+];
+function McpToolCalling() {
+  const [run, setRun] = useState(0);
+  const [tick, setTick] = useState(-1);
+  const [running, setRunning] = useState(true);
   useEffect(() => {
-    if (!running) return;
-    const id = setInterval(
-      () =>
-        setStep((s) => {
-          if (s >= 7) {
-            setRunning(false);
-            return s;
-          }
-          return s + 1;
-        }),
-      850,
-    );
+    setTick(-1);
+    setRunning(true);
+    let n = -1;
+    const id = setInterval(() => {
+      n += 1;
+      setTick(n);
+      if (n >= 8) {
+        clearInterval(id);
+        setRunning(false);
+      }
+    }, 880);
     return () => clearInterval(id);
-  }, [running]);
+  }, [run]);
+  const toolLit = [1, 2, 3, 4, 5, 6, 7, 8];
+  const returns = ["", "", "22 UPI", "", "₹1 lakh", "", "DJ Rocky", ""];
+  const toolCalls = tick >= 6 ? 3 : tick >= 4 ? 2 : tick >= 2 ? 1 : 0;
+  const modelTurns = tick >= 7 ? 4 : tick >= 5 ? 3 : tick >= 3 ? 2 : tick >= 1 ? 1 : 0;
+  const narration = tick < 0 ? 0 : tick;
   return (
     <>
-      <div className="prompt">
-        <span>User request</span>“Find the cheapest available flight from
-        Bengaluru to Sydney and check its baggage allowance.”
+      <div className={`prompt ${tick >= 0 ? "is-live" : ""}`}>
+        <span>User request</span>“Please tell me I didn’t UPI the whole shaadi on Sterling. Check my last 90 days
+        and flag everyone over ₹1,00,000.”
       </div>
-      <div className="flow-panels">
+      <div className="mcp-narrator">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={narration}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.28 }}
+          >
+            {mcpNarration[narration]}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+      <div className="mcp-call">
         <div className="panel">
-          <div className="panel-label amber-text">Tool calling</div>
+          <div className="panel-label amber-text">Who does the work</div>
+          <p className="mcp-col-note">The model chooses the next tool. Sterling runs it.</p>
           <div className={`traditional-flow ${running ? "is-running" : ""}`}>
             {[
               "LLM",
-              "Search flights",
+              "List UPI",
               "LLM",
-              "Compare fares",
+              "Check ₹1 lakh",
               "LLM",
-              "Check baggage",
+              "Screen payee",
               "LLM",
               "Final answer",
             ].map((s, i) => (
-              <div
-                className={`flow-step ${step >= i ? "lit" : ""} ${s === "LLM" ? "model-step" : "tool-step"}`}
+              <motion.div
+                className={`flow-step ${tick >= toolLit[i] ? "lit" : ""} ${tick === toolLit[i] ? "current" : ""} ${s === "LLM" ? "model-step" : "tool-step"}`}
                 key={i}
+                initial={false}
+                animate={tick === toolLit[i] ? { scale: [0.97, 1.03, 1] } : { scale: 1 }}
+                transition={{ duration: 0.45 }}
               >
                 <span>
                   {s === "LLM" ? (
@@ -710,215 +767,135 @@ function ExecutionComparison() {
                   )}
                 </span>
                 {s}
+                {returns[i] && tick === toolLit[i] && (
+                  <motion.em
+                    className="mcp-packet"
+                    initial={{ opacity: 0, x: 28 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 18 }}
+                  >
+                    {returns[i]}
+                  </motion.em>
+                )}
                 {i < 7 && <span className="flow-line" />}
-              </div>
+              </motion.div>
             ))}
           </div>
           <div className="metric-pair">
-            <Metric
-              value={Math.min(4, Math.floor(step / 2) + 1)}
-              label="model turns"
-              tone="blue"
-            />
-            <Metric
-              value={Math.min(3, Math.floor((step + 1) / 2))}
-              label="tool calls"
-              tone="amber"
-            />
+            <Metric value={modelTurns} label="model turns" tone="blue" />
+            <Metric value={toolCalls} label="tool calls" tone="amber" />
           </div>
         </div>
-        <div className="panel code-panel">
-          <div className="panel-label purple-text">Code Mode</div>
-          <div className="runtime-flow">
-            <div
-              className={step >= 0 ? "flow-step lit model-step" : "flow-step"}
-            >
-              <img src="/claude-logo.svg" alt="" width={16} height={16} /> LLM generates code
-            </div>
-            <Connector vertical tone="purple" />
-            <div className={`runtime-box ${step >= 2 ? "lit" : ""}`}>
-              <span className="eyebrow">Execution environment</span>
-              <p>search → sort → baggage → filter</p>
-              <span>Intermediate data stays in the runtime</span>
-            </div>
-            <Connector vertical tone="purple" />
-            <div className={`flow-step ${step >= 7 ? "lit" : ""}`}>
-              <Check size={18} /> Final result → LLM
-            </div>
-          </div>
-          <div className="metric-pair">
-            <Metric
-              value={step >= 7 ? 2 : 1}
-              label="model turns"
-              tone="purple"
-            />
-            <Metric
-              value={Math.min(3, Math.max(0, step - 1))}
-              label="tool calls"
-              tone="amber"
-            />
-          </div>
+        <div className="panel mcp-log">
+          <div className="panel-label blue-text">What the next turn receives</div>
+          <p className="mcp-col-note">Each result stays in the conversation from here on.</p>
+          {mcpTurns.map(([at, kind, title, detail]) =>
+            tick >= at ? (
+              <motion.div
+                className={`mcp-line ${kind} ${tick === at ? "now" : ""}`}
+                key={title}
+                initial={{ opacity: 0, x: 36 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ type: "spring", stiffness: 320, damping: 24 }}
+              >
+                <span>{kind === "tool" ? "MCP" : kind === "user" ? "User" : "LLM"}</span>
+                <div>
+                  <strong>{title}</strong>
+                  <em>{detail}</em>
+                </div>
+              </motion.div>
+            ) : null,
+          )}
         </div>
       </div>
       <div className="play-row">
-        <button
-          className="subtle-button"
-          onClick={() => {
-            setStep(0);
-            setRunning(true);
-          }}
-        >
-          <Play size={17} /> {running ? "Restart flow" : "Play execution"}
+        <button className="subtle-button" onClick={() => setRun((value) => value + 1)}>
+          <Play size={17} /> {running ? "Replay calls" : "Play calls"}
         </button>
-        <span>
-          Code Mode adds the logic to automate the back-and-forth work.
-        </span>
+        <span>The model never sees a result until the host appends it and calls again.</span>
       </div>
     </>
   );
 }
-const anatomy = [
-  ["User request", "Intent enters the agent.", "slate"],
-  [
-    "Language model",
-    "Generates executable logic using discovered types.",
-    "slate",
-  ],
-  [
-    "Sandboxed runtime",
-    "Executes code; holds intermediate state with resource limits.",
-    "purple",
-  ],
-  [
-    "Generated SDK / tool bindings",
-    "Typed bindings translate calls into authorized service requests.",
-    "cyan",
-  ],
-  [
-    "MCP tools · REST APIs · Enterprise services",
-    "Underlying capabilities execute operations; results are serialized back to the model.",
-    "green",
-  ],
+const sandboxRows = [
+  ["listPayments()", "meera@sterling · 22 UPI", "Stays inside"],
+  ["filter by limit", "22 UPI → 4 over ₹1 lakh", "Stays inside"],
+  ["screenPayee()", "DJ Rocky · watchlist", "Stays inside"],
+  ["return", "{ flagged, screen }", "Leaves the sandbox"],
 ] as const;
-function Anatomy() {
-  const [selected, setSelected] = useState(2);
-  return (
-    <div className="anatomy">
-      <div className="anatomy-stack">
-        {anatomy.map((a, i) => (
-          <Reveal delay={i * 0.28} key={a[0]}>
-            <Node
-              title={a[0]}
-              tone={a[2]}
-              icon={["box", "cpu", "code", "box", "network"][i]}
-              onClick={() => setSelected(i)}
-            />
-            {i < 4 && <Connector vertical tone={i > 0 ? "purple" : "blue"} />}
-          </Reveal>
-        ))}
-      </div>
-      <div className="anatomy-detail">
-        <span className="eyebrow">Inspect the architecture</span>
-        <div className="detail-number">0{selected + 1}</div>
-        <h3>{anatomy[selected][0]}</h3>
-        <p>{anatomy[selected][1]}</p>
-        <div className="detail-tip">Select a layer to inspect its role</div>
-        <div className="result-note">
-          <Braces size={22} />
-          <span>
-            Generated code enters the runtime
-            <br />A serialized result returns to the model
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-function Workflow() {
-  const [step, setStep] = useState(-1),
-    [running, setRunning] = useState(false);
-  const lines = [0, 1, 2, 3, 5, 6, 7, 9, 10, 11, 13];
+function SandboxInternals() {
+  const [run, setRun] = useState(0);
+  const [step, setStep] = useState(-1);
+  const [running, setRunning] = useState(true);
   useEffect(() => {
-    if (!running) return;
-    const id = setInterval(
-      () =>
-        setStep((s) => {
-          if (s >= lines.length - 1) {
-            setRunning(false);
-            return s;
-          }
-          return s + 1;
-        }),
-      550,
-    );
+    setStep(-1);
+    setRunning(true);
+    let tick = -1;
+    const id = setInterval(() => {
+      tick += 1;
+      setStep(tick);
+      if (tick >= 5) {
+        clearInterval(id);
+        setRunning(false);
+      }
+    }, 750);
     return () => clearInterval(id);
-  }, [running, lines.length]);
+  }, [run]);
+  const toolCalls = step >= 4 ? 2 : step >= 2 ? 1 : 0;
   return (
     <>
-      <div className="workflow-layout">
-        <CodeEditor code={workflow} active={lines[step]} />
-        <div className="trace">
-          <div className="trace-title">
-            <span className="dot green" />
-            Execution trace
-          </div>
-          {[
-            ["searchFlights()", "BLR → SYD · 24 flights", 0],
-            ["sort by price", "24 flights → cheapest option", 4],
-            ["getBaggagePolicy()", "Flight AI-308 · 30 kg checked", 7],
-            ["return result", "{ flight, baggage }", 10],
-          ].map(([name, desc, threshold]) => (
-            <div
-              className={`trace-item ${step >= Number(threshold) ? "done" : ""}`}
-              key={String(name)}
-            >
-              <span>
-                {step >= Number(threshold) ? (
-                  <Check size={19} />
-                ) : (
-                  <span className="trace-empty" />
-                )}
-              </span>
-              <div>
+      <div className="prompt">
+        <span>Same request, one script</span>“Please tell me I didn’t UPI the whole shaadi on Sterling. Check my last 90 days
+        and flag everyone over ₹1,00,000.”
+      </div>
+      <div className="sandbox-story">
+        <div className={`flow-step model-step ${step >= 0 ? "lit" : ""}`}>
+          <img src="/claude-logo.svg" alt="" width={16} height={16} />
+          LLM generates code
+          <code>list → filter → screen → return</code>
+        </div>
+        <Connector vertical tone="purple" />
+        <div className={`sandbox-shell ${step >= 1 ? "open" : ""}`}>
+          <header>
+            <strong>Sandbox</strong>
+            <span>Intermediate values stay in this runtime</span>
+          </header>
+          <div className="sandbox-rows">
+            {sandboxRows.map(([name, detail, where], i) => (
+              <div
+                className={`sandbox-row ${step >= i + 2 ? "lit" : ""} ${i === 3 ? "leaves" : ""}`}
+                key={name}
+              >
+                <span>{i + 1}</span>
                 <strong>{name}</strong>
-                <p>{desc}</p>
+                <em>{detail}</em>
+                <b>{where}</b>
               </div>
-            </div>
-          ))}
-          <button
-            className="subtle-button"
-            onClick={() => {
-              setStep(-1);
-              setRunning(true);
-            }}
-          >
-            <Play size={16} /> {running ? "Restart execution" : "Run workflow"}
-          </button>
+            ))}
+          </div>
+        </div>
+        <Connector vertical tone="purple" />
+        <div className={`flow-step model-step ${step >= 5 ? "lit" : ""}`}>
+          <Check size={18} /> Final result → LLM
         </div>
       </div>
-      <div className="capability-tags">
-        {[
-          "Loops",
-          "Conditions",
-          "Parallel execution",
-          "Filtering",
-          "Transformations",
-          "Dependent operations",
-        ].map((s) => (
-          <span key={s}>{s}</span>
-        ))}
+      <div className="metric-pair sandbox-metrics">
+        <Metric value={step >= 5 ? 2 : step >= 0 ? 1 : 0} label="model turns" tone="blue" />
+        <Metric value={toolCalls} label="tool calls" tone="amber" />
       </div>
-      <p className="core-message">
-        The model writes the workflow{" "}
-        <span>The runtime executes the tool calls</span>
-      </p>
+      <div className="play-row">
+        <button className="subtle-button" onClick={() => setRun((value) => value + 1)}>
+          <Play size={17} /> {running ? "Replay sandbox" : "Play sandbox"}
+        </button>
+        <span>The filter runs locally. Only the return value reaches the model.</span>
+      </div>
     </>
   );
 }
 const discoveryDomains = [
-  ["flights", "Flight search, fares, airlines and airports", "travel aviation route ticket"],
+  ["accounts", "Sterling wallets and VPAs", "upi wallet vpa sterling"],
   ["hotels", "Hotel rooms, stays and reservations", "travel accommodation booking"],
-  ["payments", "Payments, invoices and refunds", "billing finance money"],
+  ["payments", "UPI payments, requests and refunds", "upi transfer sterling paytm"],
   ["customers", "Customer profiles and accounts", "crm contact support"],
   ["inventory", "Inventory, products and stock", "warehouse catalog item"],
   ["shipments", "Shipments, delivery and tracking", "logistics shipping parcel"],
@@ -937,11 +914,11 @@ const discoveryActions = [
 ];
 const discoveryCatalog = discoveryDomains.flatMap(([domain, description, aliases]) =>
   discoveryActions.map((action, index) => ({
-    name: domain === "flights" && index === 12
-      ? "get_baggage_policy"
+    name: domain === "payments" && index === 12
+      ? "screen_payee"
       : `${action}_${domain}`,
-    description: domain === "flights" && index === 12
-      ? "Checked baggage allowance, cabin bags and weight limits"
+    description: domain === "payments" && index === 12
+      ? "Watchlist screen for a UPI payee"
       : `${action.replaceAll("_", " ")} · ${description}`,
     aliases,
   })),
@@ -982,7 +959,7 @@ function Discovery() {
           <input
             type="search"
             aria-label="Search capability catalog"
-            placeholder="Search flights, baggage, payments…"
+            placeholder="Search UPI, payees, limits…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -997,7 +974,7 @@ function Discovery() {
                   <code>{tool.name}</code>
                   <span>{tool.description}</span>
                 </div>
-              )) : <p className="catalog-empty">No capabilities match “{query}”. Try flights, baggage, hotels or payments.</p>}
+              )) : <p className="catalog-empty">No capabilities match “{query}”. Try UPI, payees, limits or wallets.</p>}
             </div>
           ) : <ToolGrid count={300} />}
           <div className="catalog-bottom" role="status" aria-live="polite">
@@ -1060,7 +1037,7 @@ function Sandbox() {
           <div className="authorized">
             <img src="/mcp-logo.svg" alt="" width={26} height={26} />
             <div>
-              <strong>travel.searchFlights</strong>
+              <strong>sterling.listPayments</strong>
               <span>Authorized</span>
             </div>
           </div>
