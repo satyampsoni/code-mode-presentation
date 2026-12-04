@@ -2,7 +2,7 @@ import { Injectable } from "@nitrostack/core";
 import { airportCode, airports } from "./dataset.js";
 import {
   AIRLINE_SQL,
-  analyzeFares,
+  fareHistoryPage,
   LATEST_OFFERS_SQL,
   OFFER_SQL,
   queryWarehouse,
@@ -19,7 +19,8 @@ export interface Input {
   referenceId?: string;
   locale?: string;
   availableOnly?: boolean;
-  historyMonths?: number;
+  history?: boolean;
+  cursor?: string;
 }
 @Injectable()
 export class TravelService {
@@ -27,8 +28,8 @@ export class TravelService {
     if (name === "search_flights") {
       const origin = airportCode(input.from || "BLR");
       const destination = airportCode(input.to || "SYD");
-      if (input.historyMonths)
-        return analyzeFares(origin, destination, input.historyMonths);
+      if (input.history)
+        return fareHistoryPage(origin, destination, input.cursor);
       const rows = (await queryWarehouse(LATEST_OFFERS_SQL, [
         origin,
         destination,

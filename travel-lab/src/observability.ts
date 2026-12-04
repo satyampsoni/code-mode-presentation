@@ -20,6 +20,71 @@ function escape(value: string) {
     .replaceAll('"', '\\"')
     .replaceAll("\n", "\\n");
 }
+/** One finished request, as shown on the fleet charts. Every number is from a real run. */
+export interface FleetPoint {
+  at: string;
+  mode: string;
+  domain: string;
+  /** live: executed just now. recorded: a saved genuine run replayed as background traffic. */
+  source: "live" | "recorded";
+  question: string;
+  modelRequests: number;
+  toolCalls: number;
+  inputTokens: number;
+  outputTokens: number;
+  definitionTokens: number;
+  latencyMs: number;
+  costUSD: number | null;
+}
+const fleetTotals = new Map<string, Record<string, number>>();
+const fleetHistory: FleetPoint[] = [];
+export function recordRun(trace: RunTrace, source: FleetPoint["source"]) {
+  if (trace.status !== "complete") return;
+  const m = trace.metrics;
+  const point: FleetPoint = {
+    at: new Date().toISOString(),
+    mode: trace.mode,
+    domain: trace.domain || "travel",
+    source,
+    question: trace.prompt,
+    // Model turns that returned a response; rate-limited retries are not turns.
+    modelRequests: trace.events.filter((e) => e.type === "model.response").length || m.modelRequests,
+    toolCalls: m.toolCalls,
+    inputTokens: m.inputTokens,
+    outputTokens: m.outputTokens,
+    definitionTokens: m.initialDefinitionTokens,
+    latencyMs: m.latencyMs,
+    costUSD: m.costUSD,
+  };
+  fleetHistory.push(point);
+  if (fleetHistory.length > 400) fleetHistory.shift();
+  const key = `mode="${point.mode}",domain="${point.domain}",source="${source}"`;
+  const totals = fleetTotals.get(key) || {};
+  const add = (name: string, value: number) => (totals[name] = (totals[name] || 0) + value);
+  add("runs", 1);
+  add("model_requests", point.modelRequests);
+  add("tool_calls", m.toolCalls);
+  add("input_tokens", m.inputTokens);
+  add("output_tokens", m.outputTokens);
+  add("definition_tokens", m.initialDefinitionTokens);
+  add("latency_seconds", m.latencyMs / 1000);
+  if (m.costUSD !== null) add("cost_usd", m.costUSD);
+  fleetTotals.set(key, totals);
+  void flush();
+}
+export function fleetPulse() {
+  const totals: Record<string, Record<string, number>> = {};
+  for (const point of fleetHistory) {
+    const t = (totals[point.mode] ||= { runs: 0, modelRequests: 0, toolCalls: 0, inputTokens: 0, outputTokens: 0, latencyMs: 0 });
+    t.runs++;
+    t.modelRequests += point.modelRequests;
+    t.toolCalls += point.toolCalls;
+    t.inputTokens += point.inputTokens;
+    t.outputTokens += point.outputTokens;
+    t.latencyMs += point.latencyMs;
+  }
+  return { points: fleetHistory.slice(-120), totals };
+}
 function render() {
   const lines = [
     "# HELP agent_demo_measurement Actual saved or streamed travel agent measurements. Token estimates are identified by metric name.",
@@ -38,6 +103,12 @@ function render() {
     const ts = Date.parse(row.recordedAt) / 1000;
     if (Number.isFinite(ts))
       lines.push(`agent_demo_recorded_timestamp_seconds{${labels}} ${ts}`);
+  }
+  for (const name of ["runs", "model_requests", "tool_calls", "input_tokens", "output_tokens", "definition_tokens", "latency_seconds", "cost_usd"]) {
+    const rows = [...fleetTotals].filter(([, totals]) => totals[name] !== undefined);
+    if (!rows.length) continue;
+    lines.push(`# HELP agent_fleet_${name}_total Sum over finished agent requests since the agent backend started.`, `# TYPE agent_fleet_${name}_total counter`);
+    for (const [labels, totals] of rows) lines.push(`agent_fleet_${name}_total{${labels}} ${totals[name]}`);
   }
   return lines.join("\n") + "\n";
 }
@@ -82,13 +153,19 @@ export async function refreshRecordedMetrics() {
           mode: trace.mode,
           model: trace.model,
           recordedAt: trace.recordedAt,
-          metrics: trace.metrics,
+          metrics: {
+            ...trace.metrics,
+            modelToolCalls: trace.events.filter(
+              (event) => event.type === "mcp.request",
+            ).length,
+          },
         });
     } catch {}
   }
   await flush();
 }
-export function publishLiveMetric(event: TraceEvent) {
+/** source "replay" marks a saved run being played back, so a dashboard never presents it as a fresh model call. */
+export function publishLiveMetric(event: TraceEvent, source: "live" | "replay" = "live") {
   if (!event.metrics) return;
   const model =
     (event.type === "run.start"
@@ -97,12 +174,13 @@ export function publishLiveMetric(event: TraceEvent) {
     snapshots.get(`live:${event.mode}`)?.model ||
     "configured-model";
   snapshots.set(`live:${event.mode}`, {
-    source: "live",
+    source,
     recordingId: "live",
     mode: event.mode,
     model,
     recordedAt: event.timestamp,
-    metrics: event.metrics,
+    // finished is 1 only once the answer has arrived, so a dashboard can hold comparisons back until then.
+    metrics: { ...event.metrics, finished: event.type === "run.complete" ? 1 : 0 } as Metrics,
   });
   if (!timer)
     timer = setTimeout(() => {

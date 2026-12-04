@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { flights } from "./dataset.js";
 
 /** Latest month in the fare warehouse. History is the twelve months ending here. */
@@ -245,6 +246,61 @@ async function queryExasol(sql: string, params: unknown[]) {
 export async function queryWarehouse(sql: string, params: unknown[]) {
   if (process.env.EXASOL_HOST) return queryExasol(sql, [...params]);
   return queryLocal(sql, params);
+}
+
+const historyCursors = new Map<string, number>();
+
+/** One calendar month per call. The next month is reachable only through the cursor this page returns. */
+export function fareHistoryPage(origin: string, destination: string, cursor?: string) {
+  let index = 0;
+  if (cursor) {
+    const next = historyCursors.get(cursor);
+    if (next === undefined)
+      throw new Error(
+        "Unknown fare history cursor. Start with history true and no cursor, then pass nextCursor from the previous page.",
+      );
+    index = next;
+  }
+  const warehouse = process.env.EXASOL_HOST ? "exasol" : "exasol-sql";
+  if (index >= MONTHS.length)
+    return { warehouse, done: true, page: MONTHS.length, pages: MONTHS.length, nextCursor: null };
+  const month = MONTHS[index];
+  const available = fares
+    .filter(
+      (row) =>
+        row.origin === origin &&
+        row.destination === destination &&
+        row.month === month &&
+        row.seats > 0,
+    )
+    .sort((a, b) => a.fare - b.fare || a.airlineCode.localeCompare(b.airlineCode));
+  const cheapest = available[0];
+  const byAirline = new Map<string, FareRow>();
+  for (const row of available) {
+    if (row.checkedKg < 20) continue;
+    const previous = byAirline.get(row.airlineCode);
+    if (!previous || row.fare < previous.fare) byAirline.set(row.airlineCode, row);
+  }
+  const nextCursor = index + 1 < MONTHS.length ? randomUUID() : null;
+  if (nextCursor) historyCursors.set(nextCursor, index + 1);
+  return {
+    warehouse,
+    month,
+    page: index + 1,
+    pages: MONTHS.length,
+    cheapestFare: cheapest?.fare ?? null,
+    cheapestAirline: cheapest?.airline ?? null,
+    airlineCode: cheapest?.airlineCode ?? null,
+    airlines: [...byAirline.values()]
+      .sort((a, b) => a.fare - b.fare || a.airlineCode.localeCompare(b.airlineCode))
+      .map((row) => ({
+        airline: row.airline,
+        airlineCode: row.airlineCode,
+        checkedKg: row.checkedKg,
+        fare: row.fare,
+      })),
+    nextCursor,
+  };
 }
 
 export async function analyzeFares(origin: string, destination: string, historyMonths = 12) {

@@ -12,8 +12,10 @@
     "test:demo": "npm run build:lab && npm test --workspace @codemode/travel-lab",
     "test:hosted": "node --experimental-strip-types --test scripts/hosted-demo.test.mjs",
     "record:demo": "npm run build:lab && npm run record --workspace @codemode/travel-lab",
+    "record:lifafa": "npm run build:lab && npm run record:lifafa --workspace @codemode/travel-lab --",
     "observability:start": "docker compose -f observability/compose.yaml up -d",
-    "observability:stop": "docker compose -f observability/compose.yaml down"
+    "observability:stop": "docker compose -f observability/compose.yaml down",
+    "seed:exasol": "npm run build:lab && npm run seed:exasol --workspace @codemode/travel-lab"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
