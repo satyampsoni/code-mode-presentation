@@ -10,7 +10,7 @@ async function proxy(
   const { path } = await params;
   if (
     path.length !== 1 ||
-    !["status", "sources", "run", "replay", "security"].includes(path[0])
+    !["status", "sources", "run", "replay", "security", "feed", "pulse", "ambient", "warehouse", "tools"].includes(path[0])
   )
     return Response.json({ error: "Unknown demo endpoint" }, { status: 404 });
   const origin = request.headers.get("origin");
