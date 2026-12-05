@@ -55,14 +55,14 @@ const apiRows = [
   ["screen_payee", "screenPayee(name: string): Screen"],
   ["get_account", "getAccount(vpa: string): Account"],
 ] as const;
-const sdkSource = `interface Sterling {
+const sdkSource = `interface UniPay {
   listPayments(vpa: string): Promise<Payment[]>
   getPolicy(vpa: string): Promise<Policy>
   screenPayee(name: string): Promise<Screen>
   getAccount(vpa: string): Promise<Account>
 }
 
-const payments = await sterling.listPayments("meera@sterling");`;
+const payments = await unipay.listPayments("rahul@okhdfcbank");`;
 function ApiToSdk() {
   const [run, setRun] = useState(0);
   const [phase, setPhase] = useState(0);
@@ -110,7 +110,7 @@ function ApiToSdk() {
           animate={{ opacity: phase >= 1 ? 1 : 0, y: phase >= 1 ? 0 : 16 }}
           transition={{ duration: 0.4 }}
         >
-          <CodeEditor title="sterling.ts" code={sdkSource} active={phase >= 2 ? 7 : -1} />
+          <CodeEditor title="unipay.ts" code={sdkSource} active={phase >= 2 ? 7 : -1} />
         </motion.div>
       </div>
       <div className="play-row">
@@ -124,6 +124,8 @@ function ApiToSdk() {
 }
 export function SlideContent({ id }: { id: string }) {
   if (id === "poll") return <HandsPoll />;
+  if (id === "meme") return <MemeSlide />;
+  if (id === "meme-auth") return <AuthMemeSlide />;
   if (id in quizzes) return <Quiz id={id} />;
   if (id === "playground") return <SandboxPlayground />;
   if (id === "enterprise") return <EnterpriseReview />;
@@ -246,12 +248,12 @@ export function SlideContent({ id }: { id: string }) {
             <div className="small-flow">
               <Node title="Claude Code" icon="terminal" />
               <Connector />
-              <Node title="Sterling MCP" tone="blue" icon="network" />
+              <Node title="UniPay MCP" tone="blue" icon="network" />
             </div>
-            <Terminal title="claude-code — sterling">
+            <Terminal title="claude-code — unipay">
               <p>
                 <span className="terminal-green">❯</span> Discover the available
-                Sterling tools
+                UniPay tools
               </p>
               <p className="terminal-muted">MCP request, tools/list</p>
               {[
@@ -440,7 +442,7 @@ export function SlideContent({ id }: { id: string }) {
               <CodeEditor
                 title="analytics.ts"
                 code={
-                  "const months = await exasol.execute(\n  \"SELECT month, SUM(amount_inr) FROM upi \" +\n  \"WHERE vpa = 'meera@sterling' AND amount_inr >= 100000 \" +\n  \"GROUP BY 1\"\n);\nconst listed = await exasol.execute(\n  \"SELECT payee, listed FROM upi JOIN watchlist USING (payee) \" +\n  \"WHERE vpa = 'meera@sterling'\"\n);\nreturn { months, listed };"
+                  "const months = await exasol.execute(\n  \"SELECT month, SUM(amount_inr) FROM upi \" +\n  \"WHERE vpa = 'rahul@okhdfcbank' AND amount_inr >= 100000 \" +\n  \"GROUP BY 1\"\n);\nconst listed = await exasol.execute(\n  \"SELECT payee, listed FROM upi JOIN watchlist USING (payee) \" +\n  \"WHERE vpa = 'rahul@okhdfcbank'\"\n);\nreturn { months, listed };"
                 }
               />
             </Reveal>
@@ -474,7 +476,7 @@ export function SlideContent({ id }: { id: string }) {
       <>
         <div className="nitro-layout">
           <div>
-            <p className="lede">The same Sterling tools, with Code Mode enabled</p>
+            <p className="lede">The same UniPay tools, with Code Mode enabled</p>
             <div className="nitro-architecture">
               <Node title="Claude Code" sub="The agent" icon="terminal" />
               <Connector />
@@ -506,9 +508,9 @@ export function SlideContent({ id }: { id: string }) {
               <br />
               with Code Mode
             </h3>
-            <p>Sterling Assist: ask a question, see the answer, then look under the hood</p>
+            <p>UniPay Assist: ask a question, see the answer, then look under the hood</p>
             <a href="/demo" className="primary-button">
-              <Play size={19} fill="currentColor" /> Open Sterling Assist
+              <Play size={19} fill="currentColor" /> Open UniPay Assist
             </a>
             <span className="demo-time">04:45 live walkthrough</span>
           </div>
@@ -519,24 +521,22 @@ export function SlideContent({ id }: { id: string }) {
       </>
     );
   return (
-    <div className="closing-slide">
-      <span className="eyebrow">The takeaway</span>
-      <Reveal>
-        <p>MCP gave agents hands.</p>
-      </Reveal>
-      <Reveal delay={1}>
-        <p>
-          Code Mode gives them
-          <br />a programmable interface.
-        </p>
-      </Reveal>
-      <Reveal delay={2}>
-        <h1>
-          Enterprise AI needs <span>both.</span>
-        </h1>
-      </Reveal>
-      <div className="closing-signature">
-        Satyam Soni <span>Thank you</span>
+    <div className="closing-slide thanks">
+      <div className="thanks-text">
+        <Reveal>
+          <h1>
+            Thank <span>you.</span>
+          </h1>
+        </Reveal>
+        <p>Questions, feedback, or a Code Mode story of your own? Let’s connect.</p>
+        <div className="thanks-who">
+          <strong>Satyam Soni</strong>
+          <span>DevEx Engineer at NitroStack</span>
+        </div>
+      </div>
+      <div className="thanks-qr">
+        <img src="/linkedin-qr.png" alt="QR code for linkedin.com/in/satyampsoni" width={300} height={300} />
+        <span>linkedin.com/in/satyampsoni</span>
       </div>
     </div>
   );
@@ -675,25 +675,25 @@ function ContextSimulator() {
   );
 }
 const mcpTurns = [
-  [0, "user", "The shaadi question", "The first message. No UPI lookup has run yet."],
-  [2, "tool", "tools/call · list_payments", "The model asks. Sterling runs it."],
+  [0, "user", "Large payments review", "The first message. No UPI lookup has run yet."],
+  [2, "tool", "tools/call · list_payments", "The model asks. UniPay runs it."],
   [3, "context", "22 UPI payments", "Appended to the conversation. The next turn sees them."],
   [4, "tool", "tools/call · get_policy", "Called again, now that the payments are in context."],
-  [5, "context", "4 over ₹1 lakh", "Payments above the Sterling limit are appended too."],
-  [6, "tool", "tools/call · screen_payee", "The model asks Sterling to check the payee."],
-  [7, "context", "Watchlist hit", "DJ Rocky is appended before the answer."],
+  [5, "context", "4 over ₹1 lakh", "Payments above the UniPay limit are appended too."],
+  [6, "tool", "tools/call · screen_payee", "The model asks UniPay to check the payee."],
+  [7, "context", "Watchlist hit", "Apex Interiors is appended before the answer."],
   [8, "answer", "Final answer", "Written from the request plus every result above."],
 ] as const;
 const mcpNarration = [
   "The host sends the request to the model, along with the tools it may call.",
   "The model cannot see the UPI history itself. It chooses list_payments.",
-  "It does not run the tool. It returns a tools/call, and Sterling lists the payments.",
+  "It does not run the tool. It returns a tools/call, and UniPay lists the payments.",
   "Twenty-two UPI payments come back. The host appends them and calls the model again.",
-  "The model now sees those payments, so it asks Sterling for the ₹1,00,000 limit.",
+  "The model now sees those payments, so it asks UniPay for the ₹1,00,000 limit.",
   "Four payments are over ₹1,00,000. That result is appended as well.",
-  "The model asks Sterling to screen the payee.",
-  "DJ Rocky is on the watchlist. That hit is appended before the answer.",
-  "The model writes the answer from the UPI history plus every result. The shaadi theory holds up.",
+  "The model asks UniPay to screen the payee.",
+  "Apex Interiors is on the watchlist. That hit is appended before the answer.",
+  "The model writes the answer from the UPI history plus every result.",
 ];
 function McpToolCalling() {
   const [run, setRun] = useState(0);
@@ -714,15 +714,14 @@ function McpToolCalling() {
     return () => clearInterval(id);
   }, [run]);
   const toolLit = [1, 2, 3, 4, 5, 6, 7, 8];
-  const returns = ["", "", "22 UPI", "", "₹1 lakh", "", "DJ Rocky", ""];
+  const returns = ["", "", "22 UPI", "", "₹1 lakh", "", "Apex Interiors", ""];
   const toolCalls = tick >= 6 ? 3 : tick >= 4 ? 2 : tick >= 2 ? 1 : 0;
   const modelTurns = tick >= 7 ? 4 : tick >= 5 ? 3 : tick >= 3 ? 2 : tick >= 1 ? 1 : 0;
   const narration = tick < 0 ? 0 : tick;
   return (
     <>
       <div className={`prompt ${tick >= 0 ? "is-live" : ""}`}>
-        <span>User request</span>“Please tell me I didn’t UPI the whole shaadi on Sterling. Check my last 90 days
-        and flag everyone over ₹1,00,000.”
+        <span>UniPay risk team asks</span>“Review rahul@okhdfcbank’s last 90 days. Flag every payment over ₹1,00,000 and screen each payee.”
       </div>
       <div className="mcp-narrator">
         <AnimatePresence mode="wait">
@@ -740,7 +739,7 @@ function McpToolCalling() {
       <div className="mcp-call">
         <div className="panel">
           <div className="panel-label amber-text">Who does the work</div>
-          <p className="mcp-col-note">The model chooses the next tool. Sterling runs it.</p>
+          <p className="mcp-col-note">The model chooses the next tool. UniPay runs it.</p>
           <div className={`traditional-flow ${running ? "is-running" : ""}`}>
             {[
               "LLM",
@@ -818,9 +817,9 @@ function McpToolCalling() {
   );
 }
 const sandboxRows = [
-  ["listPayments()", "meera@sterling · 22 UPI", "Stays inside"],
+  ["listPayments()", "rahul@okhdfcbank · 22 UPI", "Stays inside"],
   ["filter by limit", "22 UPI → 4 over ₹1 lakh", "Stays inside"],
-  ["screenPayee()", "DJ Rocky · watchlist", "Stays inside"],
+  ["screenPayee()", "Apex Interiors · watchlist", "Stays inside"],
   ["return", "{ flagged, screen }", "Leaves the sandbox"],
 ] as const;
 function SandboxInternals() {
@@ -845,8 +844,7 @@ function SandboxInternals() {
   return (
     <>
       <div className="prompt">
-        <span>Same request, one script</span>“Please tell me I didn’t UPI the whole shaadi on Sterling. Check my last 90 days
-        and flag everyone over ₹1,00,000.”
+        <span>Same request, one script</span>“Review rahul@okhdfcbank’s last 90 days. Flag every payment over ₹1,00,000 and screen each payee.”
       </div>
       <div className="sandbox-story">
         <div className={`flow-step model-step ${step >= 0 ? "lit" : ""}`}>
@@ -893,9 +891,9 @@ function SandboxInternals() {
   );
 }
 const discoveryDomains = [
-  ["accounts", "Sterling wallets and VPAs", "upi wallet vpa sterling"],
+  ["accounts", "UniPay wallets and VPAs", "upi wallet vpa unipay"],
   ["hotels", "Hotel rooms, stays and reservations", "travel accommodation booking"],
-  ["payments", "UPI payments, requests and refunds", "upi transfer sterling paytm"],
+  ["payments", "UPI payments, requests and refunds", "upi transfer unipay paytm"],
   ["customers", "Customer profiles and accounts", "crm contact support"],
   ["inventory", "Inventory, products and stock", "warehouse catalog item"],
   ["shipments", "Shipments, delivery and tracking", "logistics shipping parcel"],
@@ -1037,7 +1035,7 @@ function Sandbox() {
           <div className="authorized">
             <img src="/mcp-logo.svg" alt="" width={26} height={26} />
             <div>
-              <strong>sterling.listPayments</strong>
+              <strong>unipay.listPayments</strong>
               <span>Authorized</span>
             </div>
           </div>
@@ -1062,5 +1060,32 @@ function Sandbox() {
         </p>
       </div>
     </>
+  );
+}
+
+function MemeSlide() {
+  return (
+    <div className="meme-slide">
+      <div className="meme-frame">
+        <img src="/meme-code-mode.png" alt="A man walking with one woman turns to look at another" />
+        <span className="meme-label" style={{ left: "29%", top: "66%" }}>Code Mode</span>
+        <span className="meme-label" style={{ left: "61%", top: "58%" }}>AI agent</span>
+        <span className="meme-label" style={{ left: "84%", top: "70%" }}>Tool calling</span>
+      </div>
+    </div>
+  );
+}
+
+function AuthMemeSlide() {
+  return (
+    <div className="meme-slide meme-auth">
+      <div className="meme-frame">
+        <img src="/meme-auth.png" alt="A man holds a door shut while others step over the low wall beside it" />
+        <span className="meme-label" style={{ left: "50%", top: "10%" }}>The sandbox: “Nobody gets past me”</span>
+        <span className="meme-label" style={{ left: "20%", top: "60%" }}>Unauthenticated<br />request</span>
+        <span className="meme-label" style={{ left: "85%", top: "58%" }}>Another one</span>
+      </div>
+      <p className="meme-caption">Door: fully secured. Wall: on the roadmap.</p>
+    </div>
   );
 }

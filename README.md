@@ -12,15 +12,15 @@ This repository is a conference talk and a working demo for that idea: **Solving
 
 | Part | Where | What it is |
 | --- | --- | --- |
-| The deck | `/` | 23 slides, about 20 minutes, with audience quizzes and a sandbox that runs in the browser |
-| Sterling Assist | `/demo` | A chat application for a fictional payments app. Ask a question, watch the tool calls, switch Code Mode on and ask again |
+| The deck | `/` | 23 slides, about 18 minutes, with audience quizzes |
+| UniPay Assist | `/demo` | A chat application for a fictional payments app. Ask a question, watch the tool calls, switch Code Mode on and ask again |
 | Engineer lab | `/demo/lab` | The earlier side-by-side travel comparison, with full traces |
 | MCP server and agent | `travel-lab/` | A NitroStack MCP server, the agent backend, the data generator and the recordings |
 | Live metrics | `observability/` | Prometheus and a Grafana dashboard that updates while the agent works |
 
-## The demo: Sterling Assist
+## The demo: UniPay Assist
 
-Sterling is a fictional UPI payments app. Its risk team asks questions about accounts, payees and payments. All data is synthetic; all runs and numbers are measured.
+UniPay is a fictional UPI payments app. Its risk team asks questions about accounts, payees and payments. All data is synthetic; all runs and numbers are measured.
 
 - **One MCP server** built with NitroStack exposes the tools: an Exasol warehouse (`exasol_schema`, `exasol_query`), payment history, payee screening, disputes, KYC, devices and a wider catalog of 100 tools.
 - **The warehouse** holds about 545,000 payments across 1,204 accounts in three tables. It runs on Exasol when a connection is configured and on a local SQLite file with the same schema otherwise. The app always says which one it is using.
@@ -58,8 +58,8 @@ npm run demo
 ```
 
 - Slides: [localhost:3000](http://localhost:3000)
-- Sterling Assist: [localhost:3000/demo](http://localhost:3000/demo)
-- Grafana: [localhost:3300/d/sterling-assist](http://localhost:3300/d/sterling-assist?kiosk)
+- UniPay Assist: [localhost:3000/demo](http://localhost:3000/demo)
+- Grafana: [localhost:3300/d/unipay-assist](http://localhost:3300/d/unipay-assist?kiosk)
 - Prometheus: [localhost:9095](http://localhost:9095)
 
 `npm run demo` builds the lab, starts the agent on `127.0.0.1:4100`, starts Next.js, and starts Grafana and Prometheus when Docker Desktop is running. Press `D` in the deck to open the app.

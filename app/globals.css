@@ -3297,7 +3297,7 @@ body:has(.presentation-shell[data-theme="dark"]),
   color: #e4e4e4;
   padding: 18px 22px;
   font-family: monospace;
-  font-size: 17px;
+  font-size: 14.5px;
   line-height: 1.6;
   white-space: pre;
   overflow: auto;
@@ -3409,6 +3409,30 @@ body:has(.presentation-shell[data-theme="dark"]),
   padding: 50px 64px 58px;
 }
 /* The three densest slides keep their body at the earlier size; only the heading grows. */
+.slide-canvas[data-slide="2"] .slide-inner > :not(.slide-header):not(.canvas-footer) { zoom: 0.82; }
 .slide-canvas[data-slide="7"] .slide-inner > :not(.slide-header):not(.canvas-footer) { zoom: 0.86; }
 .slide-canvas[data-slide="3"] .slide-inner > :not(.slide-header):not(.canvas-footer) { zoom: 0.83; }
 .slide-canvas[data-slide="17"] .slide-inner > :not(.slide-header):not(.canvas-footer) { zoom: 0.85; }
+
+/* closing slide: thank you and LinkedIn QR */
+.closing-slide.thanks { display: flex; align-items: center; justify-content: space-between; gap: 80px; height: 100%; padding-top: 0; }
+.closing-slide.thanks h1 { font-size: 104px; margin-top: 0; }
+.closing-slide.thanks p { font-size: 28px; letter-spacing: -0.5px; margin-top: 28px; max-width: 640px; color: #666; }
+.thanks-who { display: flex; flex-direction: column; gap: 6px; margin-top: 56px; padding-top: 26px; border-top: 1px solid #e8e8e8; }
+.thanks-who strong { font-size: 24px; font-weight: 600; color: #111; }
+.thanks-who span { font-size: 19px; color: #666; }
+.thanks-qr { flex: none; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 28px 28px 22px; border: 1px solid #e4e4e4; border-radius: 16px; background: #fff; }
+.thanks-qr img { display: block; image-rendering: pixelated; }
+.thanks-qr span { font-family: monospace; font-size: 20px; color: #111; }
+
+/* meme slide */
+.meme-slide { display: flex; justify-content: center; margin-top: 18px; }
+.meme-frame { position: relative; width: 900px; border-radius: 14px; overflow: hidden; border: 1px solid #e4e4e4; }
+.meme-frame img { display: block; width: 100%; height: auto; }
+.meme-label { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: 38px; font-weight: 700; letter-spacing: -0.5px; color: #fff; text-shadow: 0 0 6px #000, 0 2px 4px #000, 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000; }
+
+.meme-slide.meme-auth { flex-direction: column; align-items: center; margin-top: 10px; }
+.meme-auth .meme-frame { width: 820px; }
+.meme-auth .meme-label { font-size: 27px; }
+.meme-caption { margin-top: 16px; font-size: 24px; color: #555; font-weight: 500; }
+.meme-auth .meme-label { text-align: center; line-height: 1.1; }

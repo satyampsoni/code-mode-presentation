@@ -8,9 +8,9 @@ import { workflow } from "../lib/slides";
 /* ───────────────────────── Ask the room: hands-up poll ───────────────────────── */
 
 const pollRows = [
-  "I use an AI assistant at work",
-  "I have connected one to a company system",
-  "I could explain MCP to a colleague",
+  "I have heard of MCP, the Model Context Protocol",
+  "I have used an MCP server",
+  "I have built or deployed an MCP server",
 ];
 const pollLevels = ["", "A few", "About half", "Most"];
 
@@ -44,7 +44,7 @@ export function HandsPoll() {
       </div>
       <p className="footnote">
         No wrong answers. The first half of this talk needs no MCP background, and the second half
-        is where the people who already run it should get something new.
+        is for the people who already run MCP servers.
       </p>
     </>
   );
@@ -61,7 +61,7 @@ type QuizSpec = {
 
 export const quizzes: Record<string, QuizSpec> = {
   "quiz-turns": {
-    setup: "One question from Meera. Three lookups. One answer.",
+    setup: "One question from the risk team. Three lookups. One answer.",
     options: ["Once", "Twice", "Four times", "Eight times"],
     answer: 2,
     why: "Once to pick each of the three tools, and once more to write the answer. Before every one of those calls, the previous results are added to the conversation.",
@@ -75,7 +75,7 @@ export const quizzes: Record<string, QuizSpec> = {
   },
   "quiz-codemode": {
     setup:
-      "Same wedding question. This time the model writes one short script that lists the payments, filters them and screens the payee.",
+      "Same request. This time the model writes one short script that lists the payments, filters them and screens the payee.",
     options: ["One", "Two", "Four, same as before", "It grows with the number of payments"],
     answer: 1,
     why: "One call to write the script and one to read what it returned. The three lookups, and any loop over the payments, run outside the model.",
@@ -175,28 +175,28 @@ export function Quiz({ id }: { id: string }) {
 
 const payments = (
   [
-    ["Phoolwala Flowers", 18500, "2026-09-04"],
-    ["Chai Tapri", 240, "2026-09-06"],
-    ["DJ Rocky", 150000, "2026-09-11"],
-    ["Invitation Press", 32000, "2026-09-12"],
-    ["Sharma Caterers", 420000, "2026-09-18"],
+    ["Green Gardens", 18500, "2026-09-04"],
+    ["Tea Stall", 240, "2026-09-06"],
+    ["Apex Interiors", 150000, "2026-09-11"],
+    ["Paint Depot", 32000, "2026-09-12"],
+    ["Sharma Constructions", 420000, "2026-09-18"],
     ["Metro Recharge", 500, "2026-09-20"],
-    ["Mehendi by Pooja", 110000, "2026-09-27"],
-    ["Band Baaja Co", 85000, "2026-10-02"],
-    ["Tent House", 64000, "2026-10-05"],
-    ["Kirana Store", 1890, "2026-10-07"],
-    ["Royal Banquet Hall", 600000, "2026-10-10"],
-    ["Pandit ji", 21000, "2026-10-12"],
-    ["Mithai Bhandar", 46000, "2026-10-15"],
-    ["Auto Rickshaw", 180, "2026-10-16"],
-    ["Tailor Master", 27500, "2026-10-19"],
-    ["Photo Studio", 95000, "2026-10-22"],
-    ["Ghodi Wala", 15000, "2026-10-25"],
+    ["Pooja Furnishings", 110000, "2026-09-27"],
+    ["City Plumbing Co", 85000, "2026-10-02"],
+    ["Tile House", 64000, "2026-10-05"],
+    ["Grocery Store", 1890, "2026-10-07"],
+    ["Royal Builders", 600000, "2026-10-10"],
+    ["Hardware Store", 21000, "2026-10-12"],
+    ["Lighting Gallery", 46000, "2026-10-15"],
+    ["Cab Ride", 180, "2026-10-16"],
+    ["Curtain Studio", 27500, "2026-10-19"],
+    ["Metro Electricals", 95000, "2026-10-22"],
+    ["Carpenter Services", 15000, "2026-10-25"],
     ["Electricity Bill", 3400, "2026-10-28"],
-    ["Paan Corner", 2200, "2026-11-01"],
-    ["Fireworks Depot", 38000, "2026-11-05"],
+    ["Pharmacy", 2200, "2026-11-01"],
+    ["Sanitaryware Depot", 38000, "2026-11-05"],
     ["Mobile Recharge", 719, "2026-11-12"],
-    ["Cousin Bunty", 5100, "2026-11-20"],
+    ["Anil Kumar", 5100, "2026-11-20"],
   ] as const
 ).map(([payee, amountInr, date], i) => ({ id: "upi_" + (1001 + i), payee, amountInr, date }));
 
@@ -226,21 +226,21 @@ async function tool(name, args, run, describe) {
   return out;
 }
 const vpaOf = (input) => (typeof input === "string" ? input : input && input.vpa);
-const sterling = Object.freeze({
+const unipay = Object.freeze({
   listPayments: (input) => tool("listPayments", input, () => PAYMENTS.map((p) => ({ ...p })), (out) => out.length + " UPI payments"),
   getPolicy: (input) => tool("getPolicy", input, () => ({ vpa: vpaOf(input), limitInr: 100000 }), () => "limit ₹1,00,000"),
   screenPayee: (input) => {
     const name = typeof input === "string" ? input : input && input.name;
-    return tool("screenPayee", input, () => ({ name, listed: name === "DJ Rocky", list: "Sterling watchlist" }), (out) => out.name + (out.listed ? " · on the watchlist" : " · clear"));
+    return tool("screenPayee", input, () => ({ name, listed: name === "Apex Interiors", list: "UniPay watchlist" }), (out) => out.name + (out.listed ? " · on the watchlist" : " · clear"));
   },
-  getAccount: (input) => tool("getAccount", input, () => ({ vpa: vpaOf(input), holder: "Meera", kyc: "full" }), () => "Meera · full KYC"),
+  getAccount: (input) => tool("getAccount", input, () => ({ vpa: vpaOf(input), holder: "Rahul", kyc: "full" }), () => "Rahul · full KYC"),
 });
 self.onmessage = async (event) => {
   try {
     const AsyncFunction = (async () => {}).constructor;
     // The script receives the SDK and nothing else. Network and worker globals are shadowed.
-    const script = new AsyncFunction("sterling", "fetch", "XMLHttpRequest", "WebSocket", "importScripts", "postMessage", "self", "globalThis", event.data);
-    const result = await script(sterling);
+    const script = new AsyncFunction("unipay", "fetch", "XMLHttpRequest", "WebSocket", "importScripts", "postMessage", "self", "globalThis", event.data);
+    const result = await script(unipay);
     send({ type: "done", json: JSON.stringify(result === undefined ? null : result, null, 2) });
   } catch (error) {
     send({ type: "error", name: String(error && error.name), message: String((error && error.message) || error) });
@@ -248,19 +248,19 @@ self.onmessage = async (event) => {
 };
 `;
 
-const VPA = '{ vpa: "meera@sterling" }';
+const VPA = '{ vpa: "rahul@okhdfcbank" }';
 const presets = [
-  { label: "Wedding review", code: workflow },
+  { label: "Large payments", code: workflow },
   {
     label: "Screen all four",
     code: [
-      "const payments = await sterling.listPayments(" + VPA + ");",
-      'const policy = await sterling.getPolicy({ vpa: "meera@sterling" });',
+      "const payments = await unipay.listPayments(" + VPA + ");",
+      'const policy = await unipay.getPolicy({ vpa: "rahul@okhdfcbank" });',
       "const flagged = payments.filter((p) => p.amountInr >= policy.limitInr);",
       "",
       "// Four lookups at once. No extra model turns.",
       "const screens = await Promise.all(",
-      "  flagged.map((p) => sterling.screenPayee({ name: p.payee }))",
+      "  flagged.map((p) => unipay.screenPayee({ name: p.payee }))",
       ");",
       "",
       "return {",
@@ -272,12 +272,12 @@ const presets = [
   {
     label: "Screen everyone",
     code: [
-      "const payments = await sterling.listPayments(" + VPA + ");",
+      "const payments = await unipay.listPayments(" + VPA + ");",
       "",
       "// 22 payees. The budget is " + CALL_BUDGET + " tool calls.",
       "const screens = [];",
       "for (const p of payments) {",
-      "  screens.push(await sterling.screenPayee({ name: p.payee }));",
+      "  screens.push(await unipay.screenPayee({ name: p.payee }));",
       "}",
       "",
       "return screens.filter((s) => s.listed);",
@@ -286,7 +286,7 @@ const presets = [
   {
     label: "Runaway loop",
     code: [
-      "const payments = await sterling.listPayments(" + VPA + ");",
+      "const payments = await unipay.listPayments(" + VPA + ");",
       "",
       "// A bug a model could easily write",
       "while (payments.length > 0) {",
@@ -299,10 +299,10 @@ const presets = [
   {
     label: "Forbidden call",
     code: [
-      "const payments = await sterling.listPayments(" + VPA + ");",
+      "const payments = await unipay.listPayments(" + VPA + ");",
       "",
       "// Not part of the SDK this sandbox was given",
-      'await admin.deleteAll({ vpa: "meera@sterling" });',
+      'await admin.deleteAll({ vpa: "rahul@okhdfcbank" });',
       "",
       "return payments.length;",
     ].join("\n"),
@@ -432,7 +432,7 @@ export function SandboxPlayground() {
             {run.status === "running" ? "Running…" : finished ? "Run again" : "Run in the sandbox"}
           </button>
           <span>
-            Limits: {CALL_BUDGET} tool calls · {TIME_LIMIT_MS / 1000} seconds · only <code>sterling</code> in scope
+            Limits: {CALL_BUDGET} tool calls · {TIME_LIMIT_MS / 1000} seconds · only <code>unipay</code> in scope
           </span>
         </div>
       </div>
@@ -453,7 +453,7 @@ export function SandboxPlayground() {
                 transition={{ duration: 0.2 }}
               >
                 <span>{call.id}</span>
-                <code>sterling.{call.name}()</code>
+                <code>unipay.{call.name}()</code>
                 <em>{call.summary ?? "running…"}</em>
                 <b>{call.bytes ? "≈ " + tokens(call.bytes).toLocaleString() + " tokens" : ""}</b>
               </motion.div>

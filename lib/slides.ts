@@ -19,10 +19,10 @@ export const slides: Slide[] = [
   },
   {
     "id": "poll",
-    "title": "Before we start: hands up",
-    "section": "Ask the room",
+    "title": "Before we start: who knows MCP?",
+    "section": "",
     "duration": 40,
-    "notes": "Read each line aloud and ask for hands. Tap a row to record a few, about half or most. Use the third line to calibrate: if few hands stay up, slow down on the next two slides; if most stay up, move through them quickly and promise the sandbox and enterprise sections. No wrong answers."
+    "notes": "Read each line aloud and ask for hands: heard of MCP, used an MCP server, built or deployed one. Tap a row to record a few, about half or most. Use the answers to calibrate: if few have used a server, slow down on the next two slides; if most have built one, move through them quickly. No wrong answers."
   },
   {
     "id": "1",
@@ -36,7 +36,7 @@ export const slides: Slide[] = [
     "title": "How tool calling works in MCP",
     "section": "The foundation",
     "duration": 70,
-    "notes": "Sterling is a fictional UPI payments app. Open on the shaadi line and let the room laugh, then narrate as the loop plays. The model only chooses a tool. Sterling runs it. The host adds the result to the conversation and calls the model again, so the UPI list, the ₹1,00,000 limit and the payee screen each become context for the next turn. DJ Rocky on the watchlist is the punchline. Do not say the totals aloud: the next slide asks the room to count. Press Play calls to run it again."
+    "notes": "UniPay is a fictional UPI payments app. The request comes from its risk team, and the same question is one of the cards in the live demo later. Read it aloud, then narrate as the loop plays. The model only chooses a tool. UniPay runs it. The host adds the result to the conversation and calls the model again, so the UPI list, the ₹1,00,000 limit and the payee screen each become context for the next turn. One payee, Apex Interiors, turns out to be on the watchlist. Do not say the totals aloud: the next slide asks the room to count. Press Play calls to run it again."
   },
   {
     "id": "quiz-turns",
@@ -74,6 +74,13 @@ export const slides: Slide[] = [
     "notes": "Name the three consequences quickly: cost, because every description is billed as input; accuracy, because the right tool is harder to pick; overflow, because the window fills before the task begins. Ask which one their finance or platform team would notice first."
   },
   {
+    "id": "meme",
+    "title": "Meanwhile, the AI agent",
+    "section": "A different interface",
+    "duration": 15,
+    "notes": "A breather before the next question. The AI agent has been with tool calling all this time, and something new has caught its eye: Code Mode. Let the room read it, then move on to the quiz."
+  },
+  {
     "id": "quiz-codemode",
     "title": "What if the model wrote one small script instead?",
     "section": "Ask the room",
@@ -85,14 +92,14 @@ export const slides: Slide[] = [
     "title": "Inside the sandbox",
     "section": "A different interface",
     "duration": 70,
-    "notes": "This is the one slide that explains the mechanism, so take it slowly and do not repeat it later. The model writes the script once. Inside the sandbox, listPayments returns 22 UPI payments for meera@sterling, the filter keeps the 4 over ₹1,00,000, and screenPayee marks DJ Rocky. Those values stay in the runtime. Only { flagged, screen } goes back to the model. Analogy for newcomers: instead of phoning a colleague after every step, you hand over a written checklist and get one report back."
+    "notes": "This is the one slide that explains the mechanism, so take it slowly and do not repeat it later. The model writes the script once. Inside the sandbox, listPayments returns 22 UPI payments for rahul@okhdfcbank, the filter keeps the 4 over ₹1,00,000, and screenPayee marks Apex Interiors. Those values stay in the runtime. Only { flagged, screen } goes back to the model. Analogy for newcomers: instead of phoning a colleague after every step, you hand over a written checklist and get one report back."
   },
   {
     "id": "9",
     "title": "Turn the tools into a library",
     "section": "A different interface",
     "duration": 50,
-    "notes": "How does the model know what to write? Each tool becomes one typed function, and the four functions become one small library, sterling. The model writes sterling.listPayments instead of picking a raw tool description. The original tool still runs underneath. Press R to replay."
+    "notes": "How does the model know what to write? Each tool becomes one typed function, and the four functions become one small library, unipay. The model writes unipay.listPayments instead of picking a raw tool description. The original tool still runs underneath. Press R to replay."
   },
   {
     "id": "10",
@@ -119,13 +126,6 @@ export const slides: Slide[] = [
     "bare": true
   },
   {
-    "id": "playground",
-    "title": "Run it yourself",
-    "section": "Code Mode in practice",
-    "duration": 80,
-    "notes": "A real sandbox running in this browser tab, in a Web Worker with a 10-call budget and a 3-second limit. Run Wedding review first and read the two boxes: what stayed inside, what went back. Then ask the room what will happen before each of the others. Screen all four: more tool calls, still two model calls. Screen everyone: the call budget stops it. Runaway loop: the time limit stops it. Forbidden call: admin was never handed to the sandbox. You can edit the script live if someone suggests a change. This is a teaching sandbox, not a production one."
-  },
-  {
     "id": "15",
     "title": "Discover tools and load selected schemas",
     "section": "Under the hood",
@@ -133,11 +133,11 @@ export const slides: Slide[] = [
     "notes": "The answer to the 1,000-tool quiz. Instead of loading every description, the agent gets three interfaces: search finds candidates, get_schema loads only the ones it needs, execute runs the script. Type UPI or payees in the box. Ask the room for a word to search. Search quality and permission filtering still matter."
   },
   {
-    "id": "quiz-trust",
-    "title": "A model wrote this code. What does the sandbox not do?",
-    "section": "Ask the room",
-    "duration": 30,
-    "notes": "The enterprise turn. Take hands, reveal. Answer: it does not decide whether this user may see this data. A sandbox limits and isolates; it does not authenticate or authorize."
+    "id": "meme-auth",
+    "title": "A sandbox with no authentication",
+    "section": "The trust boundary",
+    "duration": 15,
+    "notes": "Let the room read it. The sandbox is holding the door shut with both hands, and everyone is walking in over the wall. A sandbox limits what code can do; it does not check who is asking. The next slide shows what the sandbox does enforce and where authentication and authorization have to sit."
   },
   {
     "id": "16",
@@ -165,15 +165,15 @@ export const slides: Slide[] = [
     "title": "Building Code Mode\nwith NitroStack",
     "section": "From architecture to execution",
     "duration": 285,
-    "notes": "Live demo (4m45s) in Sterling Assist at /demo. It is a working app: the model is Claude through the signed-in Claude Code CLI, the tools come from a NitroStack MCP server, and the data sits in the warehouse. 0:00 open Database in the left menu: three tables, 545,000 payments (the page says whether this is Exasol or the local stand-in). 0:30 open Connectors: one MCP server, 100 tool definitions sent to the model. 0:50 back to Chat, Code Mode off, click 'Disputes on risky payments'. Let the room watch the tool calls stack up: one SQL query, then about 190 dispute checks, each read by the model. About 80 seconds; talk over it. 2:15 click 'Ask again with Code Mode on' and send. The model writes one script, the 190 checks run in the sandbox, the answer comes back in about 20 seconds with the same 24 rows. Read the comparison line: about 93% fewer input tokens. 3:15 Connectors again with Code Mode on: 3 tools instead of 100. 3:40 take a question from the room. Open Run details for the numbers side by side. For live charts, click Live metrics in the left menu before you start: it opens Grafana in a second tab, and the tool-call line climbs while the agent works (Docker Desktop must be running). Be straight about the limits: on a question one SQL statement answers ('BetKing, week by week') Code Mode saves tokens but not time. If the network drops, open the options button in the message box and tick Replay recorded runs. The lead question costs about 350,000 input tokens of Claude usage for the pair. All data is synthetic; all runs and numbers are real."
+    "notes": "Live demo (4m45s) in UniPay Assist at /demo. It is a working app: the model is Claude through the signed-in Claude Code CLI, the tools come from a NitroStack MCP server, and the data sits in the warehouse. 0:00 open Database in the left menu: three tables, 545,000 payments (the page says whether this is Exasol or the local stand-in). 0:30 open Connectors: one MCP server, 100 tool definitions sent to the model. 0:50 back to Chat, Code Mode off, click 'Disputes on risky payments'. Let the room watch the tool calls stack up: one SQL query, then about 190 dispute checks, each read by the model. About 80 seconds; talk over it. 2:15 click 'Ask again with Code Mode on' and send. The model writes one script, the 190 checks run in the sandbox, the answer comes back in about 20 seconds with the same 24 rows. Read the comparison line: about 93% fewer input tokens. 3:15 Connectors again with Code Mode on: 3 tools instead of 100. 3:40 take a question from the room. Open Run details for the numbers side by side. For live charts, click Live metrics in the left menu before you start: it opens Grafana in a second tab, and the tool-call line climbs while the agent works (Docker Desktop must be running). Be straight about the limits: on a question one SQL statement answers ('BetKing, week by week') Code Mode saves tokens but not time. If the network drops, open the options button in the message box and tick Replay recorded runs. The lead question costs about 350,000 input tokens of Claude usage for the pair. All data is synthetic; all runs and numbers are real."
   },
   {
     "id": "19",
-    "title": "MCP and Code Mode work together",
-    "section": "The takeaway",
+    "title": "Thank you",
+    "section": "Thank you",
     "duration": 15,
-    "notes": "MCP gave agents hands. Code Mode gives them a programmable interface. Enterprise AI needs both. Close by asking the room for the one thing they will try on Monday. Thank you.",
+    "notes": "Thank the room. One line to close on: MCP gave agents hands, Code Mode gives them a programmable interface, and enterprise AI needs both. Point at the QR code for LinkedIn (linkedin.com/in/satyampsoni) and take questions.",
     "bare": true
   }
 ];
-export const workflow = "const payments = await sterling.listPayments({\n  vpa: \"meera@sterling\",\n  months: 3\n});\n\nconst flagged = payments.filter(\n  (p) => p.amountInr >= 100000\n);\n\nconst screen = await sterling.screenPayee({\n  name: flagged[0].payee\n});\n\nreturn { flagged, screen };";
+export const workflow = "const payments = await unipay.listPayments({\n  vpa: \"rahul@okhdfcbank\",\n  months: 3\n});\n\nconst flagged = payments.filter(\n  (p) => p.amountInr >= 100000\n);\n\nconst screen = await unipay.screenPayee({\n  name: flagged[0].payee\n});\n\nreturn { flagged, screen };";

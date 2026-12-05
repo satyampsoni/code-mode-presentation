@@ -84,6 +84,8 @@ export function Node({
           <img src="/mcp-logo.svg" alt="" width={28} height={28} />
         ) : /^execute$/i.test(title) || /sandboxed javascript/i.test(title) ? (
           <img src="/execute-logo.svg" alt="" width={28} height={28} />
+        ) : /^exasol/i.test(title) ? (
+          <img src="/exasol-mark.png" alt="" width={28} height={28} style={{ borderRadius: 6 }} />
         ) : /^(payments|upi)$/i.test(title) ? (
           <IndianRupee size={28} strokeWidth={1.5} />
         ) : /^(policy|limits)$/i.test(title) ? (
