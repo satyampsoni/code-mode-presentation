@@ -144,7 +144,7 @@ export default function DemoWorkbench() {
       const r = await fetch("/api/demo/status");
       const s = await r.json();
       if (!r.ok) throw new Error(s.error);
-      // This lab drives the travel tools; Sterling recordings belong to the Assist console.
+      // This lab drives the travel tools; UniPay recordings belong to the Assist console.
       s.recordings = s.recordings.filter((r: RecordingInfo) => r.domain !== "lifafa");
       setStatus(s);
       if (s.executionMode === "recorded") setReplay(true);

@@ -4,7 +4,7 @@ import { connectMcp, unpack } from "./mcp-client.js";
 import { DATASET_VERSION } from "./dataset.js";
 import { redact } from "./redact.js";
 import type { Domain, Metrics, Mode, RunTrace, TraceEvent } from "./types.js";
-import { STERLING_DATASET } from "./lifafa.data.js";
+import { UNIPAY_DATASET } from "./lifafa.data.js";
 import { claudeModel, runWithClaude, usesClaude } from "./claude-runner.js";
 let providerQueue: Promise<void> = Promise.resolve();
 let pendingProviderRequests = 0;
@@ -85,7 +85,7 @@ export async function runAgent(
   signal?: AbortSignal,
   domain: Domain = "travel",
 ): Promise<RunTrace> {
-  const dataset = domain === "lifafa" ? STERLING_DATASET : DATASET_VERSION;
+  const dataset = domain === "lifafa" ? UNIPAY_DATASET : DATASET_VERSION;
   const runId = randomUUID(),
     start = performance.now(),
     metrics = emptyMetrics(catalogSize),
@@ -187,9 +187,9 @@ export async function runAgent(
       );
     const travelCommon =
       "You are a travel research agent querying an Exasol fare warehouse of historical prices, baggage policies and availability. Follow the user request faithfully and only use available capabilities. All prices are per adult INR. Unless the user explicitly requests sold-out options, only recommend available flights (seats > 0). Do not invent tool results. When complete, return JSON as assistant message content, with no tool calls. JSON is a text format, never a tool or function name. For a current-offer search, return an options array where each item includes id, airline, price and checkedKg, plus a brief explanation. For a historical analysis, read every search_flights history page in order. The first call sets history true and omits cursor. Each later call passes that page's nextCursor until nextCursor is null. Choose the page with the lowest cheapestFare and return its month as cheapestMonth, its cheapestFare, and its airlines (airline, airlineCode, checkedKg, fare), plus a brief explanation. Bengaluru is BLR and Sydney is SYD.";
-    const sterlingCommon =
-      "You are Sterling Assist, a risk-operations agent for a UPI payments app. Answer the analyst's question faithfully using only the available capabilities, and never invent tool results. All amounts are INR. You have two sources. (1) The analytics warehouse, through exasol_schema and exasol_query: tables accounts, payments and watchlist hold every payment of every account for the last 13 weeks (the last 90 days). Use it for anything that spans many payments or many accounts, and let SQL do the filtering, joining, grouping and ranking so that only the rows you need come back. Call exasol_schema once before your first query. (2) Operational APIs for one account or one payment at a time: list_payments (paged one statement week per call; the first call omits cursor and each later call passes the previous nextCursor until it is null), get_policy, get_account, get_kyc_status, screen_payee, get_device_history and get_dispute_status. Dispute status and device history exist only in these APIs, one item per call, so when the question needs them call the API once for every row you report. When complete, return JSON as assistant message content, with no tool calls. JSON is a text format, never a tool or function name. Shape: {summary, facts, columns, rows}. summary is one or two plain sentences a non-technical reader can act on. facts is up to four {label, value} headline numbers. columns is an array of short column titles and rows is an array of arrays in the same order, at most 40 rows, most important first; use plain numbers for amounts and counts, YYYY-MM-DD for dates and true or false for yes/no cells.";
-    const common = domain === "lifafa" ? sterlingCommon : travelCommon;
+    const unipayCommon =
+      "You are UniPay Assist, a risk-operations agent for a UPI payments app. Answer the analyst's question faithfully using only the available capabilities, and never invent tool results. All amounts are INR. You have two sources. (1) The analytics warehouse, through exasol_schema and exasol_query: tables accounts, payments and watchlist hold every payment of every account for the last 13 weeks (the last 90 days). Use it for anything that spans many payments or many accounts, and let SQL do the filtering, joining, grouping and ranking so that only the rows you need come back. Call exasol_schema once before your first query. (2) Operational APIs for one account or one payment at a time: list_payments (paged one statement week per call; the first call omits cursor and each later call passes the previous nextCursor until it is null), get_policy, get_account, get_kyc_status, screen_payee, get_device_history and get_dispute_status. Dispute status and device history exist only in these APIs, one item per call, so when the question needs them call the API once for every row you report. When complete, return JSON as assistant message content, with no tool calls. JSON is a text format, never a tool or function name. Shape: {summary, facts, columns, rows}. summary is one or two plain sentences a non-technical reader can act on. facts is up to four {label, value} headline numbers. columns is an array of short column titles and rows is an array of arrays in the same order, at most 40 rows, most important first; use plain numbers for amounts and counts, YYYY-MM-DD for dates and true or false for yes/no cells.";
+    const common = domain === "lifafa" ? unipayCommon : travelCommon;
     const keepInSandbox =
       domain === "lifafa"
         ? "Do the SQL and every follow-up API call inside one script: run the query, loop over its rows calling the per-row APIs, and combine the results there. list_payments pages are sequential, so wait for nextCursor before requesting the next week. Compute every count, total and ranking inside the script and return them, then copy those numbers into your answer without recalculating. Keep intermediate rows in the sandbox and return only the final {facts, columns, rows} data."
@@ -210,7 +210,7 @@ export async function runAgent(
       { role: "system", content: system },
       { role: "user", content: prompt },
     ];
-    // Tool calling reads the 13 Sterling weeks one model turn at a time, so that domain needs a larger turn budget.
+    // Tool calling reads the 13 UniPay weeks one model turn at a time, so that domain needs a larger turn budget.
     const maxRounds = Math.max(Number(process.env.MODEL_MAX_ROUNDS || 24), domain === "lifafa" ? 22 : 0);
     let measured = 0,
       estimated = 0;

@@ -2,7 +2,7 @@ import { config } from "dotenv";
 import { fileURLToPath } from "node:url";
 import { runAgent } from "./runner.js";
 import { saveRecording } from "./agent.js";
-import { STERLING_QUESTIONS } from "./lifafa.data.js";
+import { UNIPAY_QUESTIONS } from "./lifafa.data.js";
 config({ path: fileURLToPath(new URL("../../.env.local", import.meta.url)), override: true });
 if (process.env.MODEL_PROVIDER !== "claude" && (!process.env.OPENAI_API_KEY || !process.env.OPENAI_MODEL))
   throw new Error("Set OPENAI_API_KEY and OPENAI_MODEL in .env.local before recording.");
@@ -10,7 +10,7 @@ if (process.env.MODEL_PROVIDER !== "claude" && (!process.env.OPENAI_API_KEY || !
 // npm run record:lifafa -- 0 3     records only those question numbers
 const wanted = process.argv.slice(2).map(Number).filter(Number.isInteger);
 const catalogSize = Number(process.env.RECORD_CATALOG_SIZE || 10);
-for (const [index, question] of STERLING_QUESTIONS.entries()) {
+for (const [index, question] of UNIPAY_QUESTIONS.entries()) {
   if (wanted.length && !wanted.includes(index)) continue;
   console.log(`\n[${index}] ${question.label}`);
   const traces = await Promise.all(

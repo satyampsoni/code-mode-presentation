@@ -6,7 +6,7 @@ import { config } from "dotenv";
 import { runAgent } from "./runner.js";
 import { claudeModel, usesClaude } from "./claude-runner.js";
 import { describeWarehouse, engineName, queryWarehouse, usesExasol } from "./lifafa.warehouse.js";
-/** What the Sterling MCP server exposes in each mode, as the console's Connectors page shows it. */
+/** What the UniPay MCP server exposes in each mode, as the console's Connectors page shows it. */
 const toolLists = new Map<string, unknown>();
 async function exposedTools(mode: Mode, catalogSize: number) {
   const key = mode + ":" + catalogSize;
@@ -23,7 +23,7 @@ async function exposedTools(mode: Mode, catalogSize: number) {
     const value = {
       mode,
       catalogSize,
-      server: "sterling-" + mode,
+      server: "unipay-" + mode,
       framework: "NitroStack 1.1.3",
       transport: "stdio",
       definitionBytes: Buffer.byteLength(JSON.stringify(tools)),
@@ -52,7 +52,7 @@ import { connectMcp, unpack } from "./mcp-client.js";
 import { redact } from "./redact.js";
 import { mainResultError } from "./validation.js";
 import { refreshRecordedMetrics, publishLiveMetric, recordRun, fleetPulse } from "./observability.js";
-import { STERLING_DATASET, STERLING_QUESTIONS, ledgerFeed } from "./lifafa.data.js";
+import { UNIPAY_DATASET, UNIPAY_QUESTIONS, ledgerFeed } from "./lifafa.data.js";
 import type { Domain, Mode, RunTrace, TraceEvent } from "./types.js";
 config({
   path: fileURLToPath(new URL("../../.env.local", import.meta.url)),
@@ -144,7 +144,7 @@ const sources = [
   "travel-lab/package.json",
 ];
 let busy = false;
-/** Background traffic for the fleet charts: saved genuine Sterling runs, replayed at random intervals. */
+/** Background traffic for the fleet charts: saved genuine UniPay runs, replayed at random intervals. */
 let ambientTimer: ReturnType<typeof setTimeout> | undefined,
   ambientUntil = 0;
 async function ambientTick() {
@@ -209,7 +209,7 @@ export const server = createServer(async (req, res) => {
         sdkVersion: "1.1.3",
         grafana: { ready: grafanaReady, url: "http://localhost:3300" },
         dataset: "travel-fixtures-2026-11-v1",
-        sterling: { dataset: STERLING_DATASET, questions: STERLING_QUESTIONS, warehouse: await warehouseStatus() },
+        unipay: { dataset: UNIPAY_DATASET, questions: UNIPAY_QUESTIONS, warehouse: await warehouseStatus() },
         ambient: Date.now() < ambientUntil,
         sandbox: {
           runtime: "QuickJS WebAssembly",

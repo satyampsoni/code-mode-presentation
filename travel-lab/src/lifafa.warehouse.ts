@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { warehouseSnapshot } from "./lifafa.data.js";
 
 /**
- * The Sterling analytics warehouse: accounts, payments and the watchlist for every account, queried with SQL.
+ * The UniPay analytics warehouse: accounts, payments and the watchlist for every account, queried with SQL.
  *
- * With EXASOL_HOST, EXASOL_USER and EXASOL_PASSWORD set it is a real Exasol database (schema STERLING, loaded by
+ * With EXASOL_HOST, EXASOL_USER and EXASOL_PASSWORD set it is a real Exasol database (schema UNIPAY, loaded by
  * `npm run seed:exasol`). Without them it is a local SQLite file with the same tables, so the demo runs anywhere.
  * Every result says which engine answered; nothing here claims to be Exasol when it is not.
  */
-export const SCHEMA = process.env.EXASOL_SCHEMA || "STERLING";
+export const SCHEMA = process.env.EXASOL_SCHEMA || "UNIPAY";
 export const usesExasol = () => !!process.env.EXASOL_HOST;
 export const engineName = () => (usesExasol() ? "Exasol" : "Local SQLite stand-in for Exasol");
 const ROW_LIMIT = 200;
@@ -18,9 +18,9 @@ const ROW_LIMIT = 200;
 export const TABLES = [
   {
     name: "accounts",
-    description: "One row per Sterling account.",
+    description: "One row per UniPay account.",
     columns: [
-      ["vpa", "VARCHAR(80)", "Account address, e.g. meera@sterling"],
+      ["vpa", "VARCHAR(80)", "Account address, e.g. rahul@okhdfcbank"],
       ["holder", "VARCHAR(120)", "Account holder name"],
       ["segment", "VARCHAR(20)", "Personal or Merchant"],
       ["kyc", "VARCHAR(10)", "full or minimum"],
@@ -35,7 +35,7 @@ export const TABLES = [
       ["payment_id", "VARCHAR(40)", "Payment ID, accepted by get_dispute_status"],
       ["vpa", "VARCHAR(80)", "Paying account, joins accounts.vpa"],
       ["payee", "VARCHAR(120)", "Payee name, joins watchlist.payee"],
-      ["category", "VARCHAR(40)", "e.g. groceries, wedding, gaming, supplier, transfer"],
+      ["category", "VARCHAR(40)", "e.g. groceries, renovation, gaming, supplier, transfer"],
       ["amount_inr", "DECIMAL(18,0)", "Amount in INR"],
       ["paid_on", "DATE", "Calendar date, YYYY-MM-DD"],
       ["week_no", "DECIMAL(3,0)", "1 is the most recent statement week, 13 the oldest"],
@@ -43,7 +43,7 @@ export const TABLES = [
   },
   {
     name: "watchlist",
-    description: "Payees on the Sterling risk watchlist.",
+    description: "Payees on the UniPay risk watchlist.",
     columns: [
       ["payee", "VARCHAR(120)", "Payee name"],
       ["reason", "VARCHAR(200)", "Why the payee is listed"],
@@ -78,7 +78,7 @@ async function openLocal(now = Date.now()): Promise<Sqlite> {
   const { DatabaseSync } = (await import("node:sqlite" as string)) as { DatabaseSync: new (path: string, options?: { readOnly?: boolean }) => Sqlite };
   // One file per calendar day, shared by every server process started that day.
   // /tmp rather than the per-user temp folder: the agent and the tool servers it starts must find the same file.
-  const file = join(existsSync("/tmp") ? "/tmp" : tmpdir(), "sterling-warehouse-v2-" + Math.floor(now / 86_400_000) + ".db");
+  const file = join(existsSync("/tmp") ? "/tmp" : tmpdir(), "unipay-warehouse-v2-" + Math.floor(now / 86_400_000) + ".db");
   if (!existsSync(file)) {
     const building = file + "." + process.pid + ".tmp";
     const db = new DatabaseSync(building);

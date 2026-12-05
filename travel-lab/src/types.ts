@@ -31,7 +31,7 @@ export interface RunTrace {
   version: 1;
   runId: string;
   mode: Mode;
-  /** Absent on recordings made before the Sterling domain existed; those are travel. */
+  /** Absent on recordings made before the UniPay domain existed; those are travel. */
   domain?: Domain;
   prompt: string;
   catalogSize: number;

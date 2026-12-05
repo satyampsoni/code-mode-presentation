@@ -1,5 +1,5 @@
 import { engineName, seedExasol, describeWarehouse } from "./lifafa.warehouse.js";
-// Loads the generated Sterling ledger into Exasol. Needs EXASOL_HOST, EXASOL_USER and EXASOL_PASSWORD.
+// Loads the generated UniPay ledger into Exasol. Needs EXASOL_HOST, EXASOL_USER and EXASOL_PASSWORD.
 const start = Date.now();
 const loaded = await seedExasol((n) => {
   if (n % 50000 < 2000) console.log("  " + n.toLocaleString("en-IN") + " rows");

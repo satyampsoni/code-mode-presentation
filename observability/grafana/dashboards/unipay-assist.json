@@ -1,10 +1,10 @@
 {
-  "uid": "sterling-assist",
-  "title": "Sterling Assist · Live metrics",
+  "uid": "unipay-assist",
+  "title": "UniPay Assist · Live metrics",
   "tags": [
     "nitrostack",
     "mcp",
-    "sterling"
+    "unipay"
   ],
   "schemaVersion": 41,
   "version": 6,
@@ -37,7 +37,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "## Sterling Assist · what the agent is doing right now\nSame question, same MCP server, same warehouse. <span style=\"color:#B8BEC9\">**Grey is tool calling**</span>: every tool result goes back through the model. <span style=\"color:#5B8DEF\">**Blue is Code Mode**</span>: the model writes one script and the tool calls run in the sandbox. Synthetic data, measured runs."
+        "content": "## UniPay Assist · what the agent is doing right now\nSame question, same MCP server, same warehouse. <span style=\"color:#B8BEC9\">**Grey is tool calling**</span>: every tool result goes back through the model. <span style=\"color:#5B8DEF\">**Blue is Code Mode**</span>: the model writes one script and the tool calls run in the sandbox. Synthetic data, measured runs."
       }
     },
     {
@@ -1051,7 +1051,7 @@
     {
       "id": 17,
       "title": "Requests answered",
-      "description": "Finished Sterling requests, live and replayed.",
+      "description": "Finished UniPay requests, live and replayed.",
       "type": "stat",
       "gridPos": {
         "x": 0,

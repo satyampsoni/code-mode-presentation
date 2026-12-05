@@ -17,7 +17,7 @@ interface Status {
   providerConfigured: boolean;
   model: string | null;
   recordings: RecordingInfo[];
-  sterling?: {
+  unipay?: {
     dataset: string;
     questions: { label: string; prompt: string }[];
     warehouse?: { engine: string; live: boolean; tables: { name: string; rows: number }[]; error?: string };
@@ -63,7 +63,7 @@ type StreamMessage =
 const MODES: Mode[] = ["traditional", "code"];
 const NAMES: Record<Mode, string> = { traditional: "Tool calling", code: "Code Mode" };
 const FALLBACK_QUESTION =
-  "Please tell me I didn't UPI the whole shaadi on Sterling. Check the last 90 days for meera@sterling and flag every payment over ₹1,00,000, and screen each payee.";
+  "Review the last 90 days for rahul@okhdfcbank. Flag every payment over ₹1,00,000 and screen each payee.";
 const inr = (n: number | undefined) => (typeof n === "number" ? "₹" + n.toLocaleString("en-IN") : "—");
 const num = (n: number | undefined) => (typeof n === "number" ? n.toLocaleString("en-IN") : "—");
 const seconds = (ms: number | undefined) => (typeof ms === "number" ? (ms / 1000).toFixed(ms < 10000 ? 1 : 0) + " s" : "—");
@@ -76,7 +76,7 @@ const blank = () => ({ traditional: [] as TraceEvent[], code: [] as TraceEvent[]
 /** One plain-language line for the newest thing a run did. */
 function describe(event: TraceEvent): string | null {
   const payload = (event.payload || {}) as { params?: { name?: string; arguments?: Record<string, unknown> }; waitMs?: number; args?: Record<string, unknown> };
-  if (event.type === "run.start") return "Connecting to the Sterling tool server";
+  if (event.type === "run.start") return "Connecting to the UniPay tool server";
   if (event.type === "discovery.result") return event.name.replace("exposed", "shown to the model");
   if (event.type === "model.request") return "Asking the model what to do next";
   if (event.type === "model.rate_limit") return "Model provider is rate-limiting, waiting " + Math.round((payload.waitMs || 0) / 1000) + " s";
@@ -351,7 +351,7 @@ function Reply({ turn, earlier, elapsed, watch }: { turn: Turn; earlier: Turn | 
       <header>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/nitrostack-logo.png" alt="" width={22} height={22} />
-        <strong>Sterling Assist</strong>
+        <strong>UniPay Assist</strong>
         <span className="la-note">{mode === "code" ? "Code Mode" : "tool calling"}{turn.replayOf ? " · recorded run" : ""}</span>
       </header>
       <div className="la-calls">
@@ -583,7 +583,7 @@ export default function AssistConsole() {
     };
   }, [view, mode, catalog]);
 
-  const questions = status?.sterling?.questions || [{ label: "The shaadi question", prompt: FALLBACK_QUESTION }];
+  const questions = status?.unipay?.questions || [{ label: "Large payments review", prompt: FALLBACK_QUESTION }];
   const saved = useMemo(
     () => (status?.recordings || []).filter((r) => r.domain === "lifafa" && MODES.every((m) => r.modes.includes(m))),
     [status],
@@ -680,7 +680,7 @@ export default function AssistConsole() {
   };
 
   const active = turns[turns.length - 1];
-  const warehouse = status?.sterling?.warehouse;
+  const warehouse = status?.unipay?.warehouse;
   const watch = feed?.watchlist || [];
   const peak = Math.max(1, ...(pulse?.points || []).map((p) => p.inputTokens));
   /** The most recent finished run of the active question in each mode. */
@@ -715,7 +715,7 @@ export default function AssistConsole() {
       <div className="la-box">
         <textarea
           ref={box}
-          aria-label="Message Sterling Assist"
+          aria-label="Message UniPay Assist"
           placeholder="Ask about any account, payee or payment"
           value={draft}
           rows={1}
@@ -734,7 +734,7 @@ export default function AssistConsole() {
             <Code2 size={15} /> Code Mode
           </button>
           <button className="la-chip" onClick={() => setView("connectors")} title="See the connected MCP server">
-            <Plug size={14} /> Sterling MCP · {num(exposed)} tools
+            <Plug size={14} /> UniPay MCP · {num(exposed)} tools
           </button>
           <button className="la-chip" onClick={() => setView("database")} title="Open the database">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -767,7 +767,7 @@ export default function AssistConsole() {
         <a className="la-brand" href="/?slide=21">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/nitrostack-logo.png" alt="NitroStack" width={28} height={28} />
-          <strong>Sterling Assist</strong>
+          <strong>UniPay Assist</strong>
         </a>
         <button
           className="la-new"
@@ -822,7 +822,7 @@ export default function AssistConsole() {
             <Radio size={13} />
             {recorded ? "Recorded runs" : status?.model || "Connecting"}
           </span>
-          <a href={(status?.grafana?.url || "http://localhost:3300") + "/d/sterling-assist?kiosk&refresh=2s&from=now-5m&to=now"} target="_blank" rel="noreferrer" title={status?.grafana?.ready ? "Opens Grafana in a new tab" : "Grafana is not running. Start Docker Desktop, then npm run observability:start"}>
+          <a href={(status?.grafana?.url || "http://localhost:3300") + "/d/unipay-assist?kiosk&refresh=2s&from=now-5m&to=now"} target="_blank" rel="noreferrer" title={status?.grafana?.ready ? "Opens Grafana in a new tab" : "Grafana is not running. Start Docker Desktop, then npm run observability:start"}>
             <Activity size={14} /> Live metrics{status && !status.grafana?.ready ? " (not running)" : ""}
           </a>
           <a href="/demo/lab">
@@ -856,7 +856,7 @@ export default function AssistConsole() {
               <h1>What do you want to check?</h1>
               <p>
                 {feed
-                  ? num(feed.totalPayments) + " payments across " + num(feed.networkAccounts) + " accounts, connected through the Sterling MCP server."
+                  ? num(feed.totalPayments) + " payments across " + num(feed.networkAccounts) + " accounts, connected through the UniPay MCP server."
                   : "Connecting to the ledger"}
               </p>
               {composer}
@@ -913,11 +913,11 @@ export default function AssistConsole() {
               <div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className="la-exa-word" src="/exasol-logo.svg" alt="Exasol" width={148} height={37} />
-                <h1>{warehouseView?.live ? "Sterling schema" : "Sterling warehouse · stand-in"}</h1>
+                <h1>{warehouseView?.live ? "UniPay schema" : "UniPay warehouse · stand-in"}</h1>
                 <p>
                   {warehouseView
                     ? warehouseView.live
-                      ? "Schema STERLING in Exasol. The agent reads it through the MCP server's exasol_query tool."
+                      ? "Schema UNIPAY in Exasol. The agent reads it through the MCP server's exasol_query tool."
                       : "No Exasol connection is configured on this machine, so these tables are served from a local SQL file with the same schema. The agent reads them through the MCP server's exasol_query tool."
                     : "Opening the warehouse"}
                 </p>
@@ -980,7 +980,7 @@ export default function AssistConsole() {
           <div className="la-page">
             <div className="la-pagehead">
               <div>
-                <h1>Sterling MCP server</h1>
+                <h1>UniPay MCP server</h1>
                 <p>
                   One MCP server, built with NitroStack, gives the agent its tools: the warehouse, payments, screening, disputes and the rest of the bank&apos;s catalog. Code Mode changes what the model is shown, not what the server can do.
                 </p>

@@ -8,7 +8,7 @@ Endpoints:
 
 - App: http://localhost:3000/demo
 - Grafana: http://localhost:3300/d/travel-agent-demo
-- Sterling Assist live metrics: http://localhost:3300/d/sterling-assist (also the "Live metrics" link in the app's left menu; add `?kiosk` to hide the Grafana chrome; it refreshes every 2 seconds)
+- UniPay Assist live metrics: http://localhost:3300/d/unipay-assist (also the "Live metrics" link in the app's left menu; add `?kiosk` to hide the Grafana chrome; it refreshes every 2 seconds)
 - Prometheus: http://localhost:9095
 
 `npm run observability:start` starts just the Docker services; `npm run observability:stop` stops them. Stopping the app leaves the dashboard services running. Published ports bind only to localhost. Grafana permits anonymous viewing for the local iframe.
@@ -21,4 +21,4 @@ Grafana and Prometheus use bounded, temporary RAM storage (256 MB each). Their c
 
 Dashboard source: `grafana/dashboards/travel-demo.json`. Datasource and dashboard provisioning live in `grafana/provisioning`. The official NitroStack logo used by the app is stored in `public/nitrostack-logo.png`.
 
-The Sterling Assist dashboard (`grafana/dashboards/sterling-assist.json`) has two rows. "The question being answered now" reads the per-event gauges the agent publishes while a request runs (input tokens, tool calls, model turns, tool definitions sent), one series per mode, so it moves while the model is answering; a replayed recording is published with `source="replay"` and a fresh model call with `source="live"`. "Every request since the agent started" reads the `agent_fleet_*_total` counters, which reset when the agent restarts. Input tokens only move when a model turn returns, because that is when the provider reports usage; tool calls move one by one.
+The UniPay Assist dashboard (`grafana/dashboards/unipay-assist.json`) has two rows. "The question being answered now" reads the per-event gauges the agent publishes while a request runs (input tokens, tool calls, model turns, tool definitions sent), one series per mode, so it moves while the model is answering; a replayed recording is published with `source="replay"` and a fresh model call with `source="live"`. "Every request since the agent started" reads the `agent_fleet_*_total` counters, which reset when the agent restarts. Input tokens only move when a model turn returns, because that is when the provider reports usage; tool calls move one by one.

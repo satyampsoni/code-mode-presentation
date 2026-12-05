@@ -1,17 +1,17 @@
 /**
- * Synthetic Sterling UPI ledger. Nothing here is a real person, merchant or payment.
+ * Synthetic UniPay UPI ledger. Nothing here is a real person, merchant or payment.
  * Payments are generated from a seed per account and calendar day, so the ledger is a
  * rolling window: it is stable within a day, new payments appear as the clock moves,
  * and the 13-week history shifts forward every day.
  */
-export const STERLING_DATASET = "sterling-synthetic-ledger-v1";
+export const UNIPAY_DATASET = "unipay-synthetic-ledger-v1";
 export const WEEKS = 13;
 const DAY = 86_400_000;
 
 /** The app was renamed after the ledger was designed. Seeds keep the original spelling so every generated payment stays the same. */
 const SEED_NAME = ["l", "i", "f", "a", "f", "a"].join("");
 function hash(input: string) {
-  const text = input.replaceAll("@sterling", "@" + SEED_NAME).replaceAll("sterling-synthetic", SEED_NAME + "-synthetic");
+  const text = input.replaceAll("rahul@okhdfcbank", ["m", "e", "e", "r", "a"].join("") + "@" + SEED_NAME).replaceAll("@unipay", "@" + SEED_NAME).replaceAll("unipay-synthetic", SEED_NAME + "-synthetic");
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) {
     h ^= text.charCodeAt(i);
@@ -60,24 +60,24 @@ interface Account {
 }
 
 const personal: Account["everyday"] = [
-  ["Chai Tapri", "food", 20, 240],
-  ["Kirana Store", "groceries", 150, 2400],
-  ["Auto Rickshaw", "transport", 40, 380],
+  ["Tea Stall", "food", 20, 240],
+  ["Grocery Store", "groceries", 150, 2400],
+  ["Cab Ride", "transport", 40, 380],
   ["Metro Recharge", "transport", 200, 500],
   ["Mobile Recharge", "bills", 239, 899],
   ["Electricity Board", "bills", 900, 4200],
-  ["Paan Corner", "food", 30, 400],
+  ["Pharmacy", "food", 30, 400],
   ["Udupi Bhavan", "food", 120, 1400],
   ["Medical Store", "health", 90, 2600],
-  ["Cousin Bunty", "transfer", 500, 6000],
+  ["Anil Kumar", "transfer", 500, 6000],
   ["Book Depot", "shopping", 250, 1900],
   ["Petrol Pump", "transport", 500, 3200],
 ];
 
 export const accounts: Account[] = [
   {
-    vpa: "meera@sterling",
-    holder: "Meera Iyer",
+    vpa: "rahul@okhdfcbank",
+    holder: "Rahul Iyer",
     segment: "Personal",
     kyc: "full",
     perTransactionLimitInr: 100000,
@@ -85,19 +85,19 @@ export const accounts: Account[] = [
     daily: [3, 7],
     everyday: personal,
     specials: [
-      { payee: "DJ Rocky", amountInr: 150000, category: "wedding", daysAgo: 12 },
-      { payee: "Sharma Caterers", amountInr: 420000, category: "wedding", daysAgo: 19 },
-      { payee: "Mehendi by Pooja", amountInr: 110000, category: "wedding", daysAgo: 26 },
-      { payee: "Royal Banquet Hall", amountInr: 600000, category: "wedding", daysAgo: 33 },
-      { payee: "Photo Studio", amountInr: 95000, category: "wedding", daysAgo: 40 },
-      { payee: "Band Baaja Co", amountInr: 85000, category: "wedding", daysAgo: 47 },
-      { payee: "Tent House", amountInr: 64000, category: "wedding", daysAgo: 54 },
-      { payee: "Invitation Press", amountInr: 32000, category: "wedding", daysAgo: 68 },
-      { payee: "Phoolwala Flowers", amountInr: 18500, category: "wedding", daysAgo: 15 },
+      { payee: "Apex Interiors", amountInr: 150000, category: "renovation", daysAgo: 12 },
+      { payee: "Sharma Constructions", amountInr: 420000, category: "renovation", daysAgo: 19 },
+      { payee: "Pooja Furnishings", amountInr: 110000, category: "renovation", daysAgo: 26 },
+      { payee: "Royal Builders", amountInr: 600000, category: "renovation", daysAgo: 33 },
+      { payee: "Metro Electricals", amountInr: 95000, category: "renovation", daysAgo: 40 },
+      { payee: "City Plumbing Co", amountInr: 85000, category: "renovation", daysAgo: 47 },
+      { payee: "Tile House", amountInr: 64000, category: "renovation", daysAgo: 54 },
+      { payee: "Paint Depot", amountInr: 32000, category: "renovation", daysAgo: 68 },
+      { payee: "Green Gardens", amountInr: 18500, category: "renovation", daysAgo: 15 },
     ],
   },
   {
-    vpa: "arjun@sterling",
+    vpa: "arjun@unipay",
     holder: "Arjun Mehta",
     segment: "Personal",
     kyc: "full",
@@ -112,7 +112,7 @@ export const accounts: Account[] = [
     ],
   },
   {
-    vpa: "kavya.store@sterling",
+    vpa: "kavya.store@unipay",
     holder: "Kavya Textiles",
     segment: "Merchant",
     kyc: "full",
@@ -137,7 +137,7 @@ export const accounts: Account[] = [
     ],
   },
   {
-    vpa: "rohan@sterling",
+    vpa: "rohan@unipay",
     holder: "Rohan Das",
     segment: "Personal",
     kyc: "minimum",
@@ -159,7 +159,7 @@ export const network: Account[] = Array.from({ length: 1200 }, (_, i) => {
   const first = firstNames[i % firstNames.length],
     last = lastNames[Math.floor(i / firstNames.length) % lastNames.length];
   return {
-    vpa: (first + "." + last + (i + 1)).toLowerCase() + "@sterling",
+    vpa: (first + "." + last + (i + 1)).toLowerCase() + "@unipay",
     holder: first + " " + last,
     segment: "Personal",
     kyc: i % 7 === 0 ? "minimum" : "full",
@@ -173,7 +173,7 @@ export const network: Account[] = Array.from({ length: 1200 }, (_, i) => {
 const everyAccount = new Map([...accounts, ...network].map((a) => [a.vpa, a]));
 
 export const watchlist: Record<string, { reason: string; since: string }> = {
-  "DJ Rocky": { reason: "Three complaints of taking an advance and not turning up", since: "2026-08-14" },
+  "Apex Interiors": { reason: "Three complaints of taking an advance and not finishing the work", since: "2026-08-14" },
   "Lucky Draw Winnings": { reason: "Reported prize-money scam collecting a processing fee", since: "2026-06-02" },
   "FastCash Traders": { reason: "Suspected mule account under review", since: "2026-09-21" },
   "BetKing Fantasy": { reason: "Unlicensed real-money gaming operator", since: "2026-03-30" },
@@ -217,7 +217,7 @@ function paymentsOnDay(account: Account, day: number, today: number): Payment[] 
 
 export function findAccount(vpa: string) {
   const account = everyAccount.get(String(vpa || "").trim().toLowerCase());
-  if (!account) throw new Error("Unknown Sterling VPA: " + vpa + ". VPAs in the review queue: " + accounts.map((a) => a.vpa).join(", "));
+  if (!account) throw new Error("Unknown UniPay VPA: " + vpa + ". VPAs in the review queue: " + accounts.map((a) => a.vpa).join(", "));
   return account;
 }
 
@@ -232,7 +232,7 @@ function ledger(account: Account, from: number, to: number, now: number) {
 }
 
 const cursorFor = (vpa: string, week: number) =>
-  "wk" + week + "-" + hash(vpa + "|" + week + "|" + STERLING_DATASET).toString(36);
+  "wk" + week + "-" + hash(vpa + "|" + week + "|" + UNIPAY_DATASET).toString(36);
 
 export interface PaymentFilter {
   minAmountInr?: number;
@@ -319,7 +319,7 @@ export function deviceHistory(vpa: string) {
 export function screenPayee(name: string) {
   const key = Object.keys(watchlist).find((k) => k.toLowerCase() === String(name || "").trim().toLowerCase());
   return key
-    ? { syntheticData: true, name: key, listed: true, list: "Sterling risk watchlist", ...watchlist[key] }
+    ? { syntheticData: true, name: key, listed: true, list: "UniPay risk watchlist", ...watchlist[key] }
     : { syntheticData: true, name: String(name || "").trim(), listed: false };
 }
 export function payeeProfile(name: string, now = Date.now()) {
@@ -385,7 +385,7 @@ export function ledgerFeed(now = Date.now(), limit = 14) {
   );
   return {
     syntheticData: true,
-    dataset: STERLING_DATASET,
+    dataset: UNIPAY_DATASET,
     now: new Date(now).toISOString(),
     weeks: WEEKS,
     totalPayments: countFullDays(today) + todays.length,
@@ -398,20 +398,20 @@ export function ledgerFeed(now = Date.now(), limit = 14) {
   };
 }
 
-export const STERLING_PROMPT =
-  "Please tell me I didn't UPI the whole shaadi on Sterling. Check the last 90 days for meera@sterling and flag every payment over ₹1,00,000, and screen each payee.";
-export const STERLING_QUESTIONS = [
+export const UNIPAY_PROMPT =
+  "Review the last 90 days for rahul@okhdfcbank. Flag every payment over ₹1,00,000 and screen each payee.";
+export const UNIPAY_QUESTIONS = [
   {
     label: "Disputes on risky payments",
     prompt:
-      "Across all of Sterling, find every payment of ₹3,500 or more to a watchlisted payee in the last 90 days. Check each of those payments for an open dispute, then rank the accounts by disputed amount: account, KYC level, number of disputed payments and disputed total.",
+      "Across all of UniPay, find every payment of ₹3,500 or more to a watchlisted payee in the last 90 days. Check each of those payments for an open dispute, then rank the accounts by disputed amount: account, KYC level, number of disputed payments and disputed total.",
   },
   {
     label: "Biggest payers to the watchlist",
     prompt:
-      "Across all Sterling accounts, who are the 10 biggest payers to watchlisted payees in the last 90 days? For each one give the total, the number of payments, the KYC level and how many devices have signed in to the account.",
+      "Across all UniPay accounts, who are the 10 biggest payers to watchlisted payees in the last 90 days? For each one give the total, the number of payments, the KYC level and how many devices have signed in to the account.",
   },
-  { label: "The shaadi question", prompt: STERLING_PROMPT },
+  { label: "Large payments review", prompt: UNIPAY_PROMPT },
   {
     label: "Over their own limit",
     prompt:
@@ -420,10 +420,10 @@ export const STERLING_QUESTIONS = [
   {
     label: "BetKing, week by week",
     prompt:
-      "How much went to BetKing Fantasy across all of Sterling in each of the last 13 weeks, and how many accounts paid it each week?",
+      "How much went to BetKing Fantasy across all of UniPay in each of the last 13 weeks, and how many accounts paid it each week?",
   },
   {
     label: "Where the money goes",
-    prompt: "Break down every Sterling payment in the last 90 days by category: number of payments and total amount, largest total first.",
+    prompt: "Break down every UniPay payment in the last 90 days by category: number of payments and total amount, largest total first.",
   },
 ];
