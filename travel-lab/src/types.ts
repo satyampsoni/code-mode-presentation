@@ -1,4 +1,5 @@
 export type Mode = "traditional" | "code";
+export type Domain = "travel" | "lifafa";
 export interface Metrics {
   exposedTools: number;
   catalogSize: number;
@@ -9,6 +10,7 @@ export interface Metrics {
   cachedInputTokens: number;
   modelRequests: number;
   toolCalls: number;
+  modelToolCalls: number;
   intermediateBytes: number;
   latencyMs: number;
   costUSD: number | null;
@@ -29,6 +31,8 @@ export interface RunTrace {
   version: 1;
   runId: string;
   mode: Mode;
+  /** Absent on recordings made before the UniPay domain existed; those are travel. */
+  domain?: Domain;
   prompt: string;
   catalogSize: number;
   model: string;

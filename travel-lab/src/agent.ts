@@ -4,11 +4,56 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { config } from "dotenv";
 import { runAgent } from "./runner.js";
+import { claudeModel, usesClaude } from "./claude-runner.js";
+import { describeWarehouse, engineName, queryWarehouse, usesExasol } from "./lifafa.warehouse.js";
+/** What the UniPay MCP server exposes in each mode, as the console's Connectors page shows it. */
+const toolLists = new Map<string, unknown>();
+async function exposedTools(mode: Mode, catalogSize: number) {
+  const key = mode + ":" + catalogSize;
+  if (toolLists.has(key)) return toolLists.get(key);
+  const connection = await connectMcp(mode, catalogSize, undefined, "lifafa");
+  try {
+    const tools: { name: string; description?: string; inputSchema?: unknown }[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await connection.client.listTools(cursor ? { cursor } : {});
+      tools.push(...page.tools);
+      cursor = page.nextCursor;
+    } while (cursor);
+    const value = {
+      mode,
+      catalogSize,
+      server: "unipay-" + mode,
+      framework: "NitroStack 1.1.3",
+      transport: "stdio",
+      definitionBytes: Buffer.byteLength(JSON.stringify(tools)),
+      tools: tools.map((t) => ({ name: t.name, description: t.description || "" })),
+    };
+    toolLists.set(key, value);
+    return value;
+  } finally {
+    await connection.close().catch(() => {});
+  }
+}
+
+/** Table sizes for the console, refreshed at most once a minute. A warehouse that cannot be reached is reported, not hidden. */
+let warehouseSeen = { at: 0, value: null as null | { engine: string; live: boolean; tables: { name: string; rows: number }[]; error?: string } };
+async function warehouseStatus() {
+  if (warehouseSeen.value && Date.now() - warehouseSeen.at < 60000) return warehouseSeen.value;
+  try {
+    const d = await describeWarehouse();
+    warehouseSeen = { at: Date.now(), value: { engine: d.engine, live: usesExasol(), tables: d.tables.map((t) => ({ name: t.name, rows: t.rows })) } };
+  } catch (error) {
+    warehouseSeen = { at: Date.now(), value: { engine: engineName(), live: usesExasol(), tables: [], error: String(error instanceof Error ? error.message : error) } };
+  }
+  return warehouseSeen.value!;
+}
 import { connectMcp, unpack } from "./mcp-client.js";
 import { redact } from "./redact.js";
 import { mainResultError } from "./validation.js";
-import { refreshRecordedMetrics, publishLiveMetric } from "./observability.js";
-import type { Mode, RunTrace, TraceEvent } from "./types.js";
+import { refreshRecordedMetrics, publishLiveMetric, recordRun, fleetPulse } from "./observability.js";
+import { UNIPAY_DATASET, UNIPAY_QUESTIONS, ledgerFeed } from "./lifafa.data.js";
+import type { Domain, Mode, RunTrace, TraceEvent } from "./types.js";
 config({
   path: fileURLToPath(new URL("../../.env.local", import.meta.url)),
   override: true,
@@ -67,7 +112,8 @@ async function listRecordings() {
           prompt: r.prompt,
           catalogSize: r.catalogSize,
           model: r.model,
-          modes: r.traces.map((t) => t.mode),
+          domain: r.traces[0]?.domain || "travel",
+          modes: r.traces.filter((t) => t.status === "complete").map((t) => t.mode),
         };
       } catch {
         return null;
@@ -98,7 +144,38 @@ const sources = [
   "travel-lab/package.json",
 ];
 let busy = false;
-const server = createServer(async (req, res) => {
+/** Background traffic for the fleet charts: saved genuine UniPay runs, replayed at random intervals. */
+let ambientTimer: ReturnType<typeof setTimeout> | undefined,
+  ambientUntil = 0;
+async function ambientTick() {
+  ambientTimer = undefined;
+  if (Date.now() > ambientUntil) return;
+  try {
+    const files = (await readdir(recordings)).filter((f) => f.endsWith(".json"));
+    const saved = (
+      await Promise.all(
+        files.map(async (f) => {
+          try {
+            return JSON.parse(await readFile(new URL(f, recordings), "utf8")) as Recording;
+          } catch {
+            return null;
+          }
+        }),
+      )
+    ).filter(
+      (r): r is Recording =>
+        !!r &&
+        r.traces[0]?.domain === "lifafa" &&
+        ["traditional", "code"].every((mode) => r.traces.some((t) => t.mode === mode && t.status === "complete")),
+    );
+    if (saved.length) {
+      const pick = saved[Math.floor(Math.random() * saved.length)];
+      for (const trace of pick.traces) recordRun(trace, "recorded");
+    }
+  } catch {}
+  ambientTimer = setTimeout(ambientTick, 2500 + Math.random() * 4500);
+}
+export const server = createServer(async (req, res) => {
   const pathname = new URL(req.url || "/", "http://localhost").pathname;
   const json = (status: number, data: unknown) => {
     res.writeHead(status, {
@@ -126,12 +203,14 @@ const server = createServer(async (req, res) => {
       json(200, {
         ready: true,
         providerConfigured:
-          !!process.env.OPENAI_API_KEY && !!process.env.OPENAI_MODEL,
-        model: process.env.OPENAI_MODEL || null,
-        provider: "OpenAI-compatible Chat Completions",
+          usesClaude() || (!!process.env.OPENAI_API_KEY && !!process.env.OPENAI_MODEL),
+        model: usesClaude() ? "Claude " + claudeModel() : process.env.OPENAI_MODEL || null,
+        provider: usesClaude() ? "Claude Code, signed-in account" : "OpenAI-compatible Chat Completions",
         sdkVersion: "1.1.3",
         grafana: { ready: grafanaReady, url: "http://localhost:3300" },
         dataset: "travel-fixtures-2026-11-v1",
+        unipay: { dataset: UNIPAY_DATASET, questions: UNIPAY_QUESTIONS, warehouse: await warehouseStatus() },
+        ambient: Date.now() < ambientUntil,
         sandbox: {
           runtime: "QuickJS WebAssembly",
           timeoutMs: 2000,
@@ -164,15 +243,44 @@ const server = createServer(async (req, res) => {
       });
       return;
     }
+    if (pathname === "/feed") {
+      json(200, ledgerFeed());
+      return;
+    }
+    if (pathname === "/pulse") {
+      json(200, { ...fleetPulse(), ambient: Date.now() < ambientUntil });
+      return;
+    }
     if (req.method !== "POST") {
       json(405, { error: "POST required" });
       return;
     }
-    if (!["/run", "/replay", "/security"].includes(pathname)) {
+    if (!["/run", "/replay", "/security", "/ambient", "/warehouse", "/tools"].includes(pathname)) {
       json(404, { error: "Unknown endpoint" });
       return;
     }
     const input = await body(req);
+    if (pathname === "/ambient") {
+      // Stops by itself after ten minutes so a forgotten tab cannot keep it running.
+      ambientUntil = input.on ? Date.now() + 600_000 : 0;
+      if (input.on && !ambientTimer) void ambientTick();
+      json(200, { ambient: !!input.on });
+      return;
+    }
+    if (pathname === "/tools") {
+      const size = [10, 100, 1000].includes(Number(input.catalogSize)) ? Number(input.catalogSize) : 100;
+      json(200, await exposedTools(input.mode === "code" ? "code" : "traditional", size));
+      return;
+    }
+    if (pathname === "/warehouse") {
+      // A read-only look at the tables the agent queries. The table name is matched against the schema, never passed through.
+      const described = await describeWarehouse();
+      const table = described.tables.find((t) => t.name === input.table) || described.tables.find((t) => t.name === "payments")!;
+      const preview = await queryWarehouse("SELECT * FROM " + table.name + (table.name === "payments" ? " ORDER BY paid_on DESC, amount_inr DESC" : "") + " LIMIT 60");
+      json(200, { engine: described.engine, live: usesExasol(), tables: described.tables, table: table.name, rows: preview.rows, elapsedMs: preview.elapsedMs });
+      return;
+    }
+    const domain: Domain = input.domain === "lifafa" ? "lifafa" : "travel";
     if (pathname === "/security") {
       if (busy) {
         json(409, { error: "Wait for the current run to finish" });
@@ -319,9 +427,11 @@ const server = createServer(async (req, res) => {
             ),
           );
           if (delay) await new Promise((r) => setTimeout(r, delay));
+          publishLiveMetric(event, "replay");
           send(event);
           previous = event.timestamp;
         }
+        for (const trace of replayTraces) recordRun(trace, "recorded");
         send({
           type: "session.complete",
           traces: replayTraces,
@@ -346,10 +456,12 @@ const server = createServer(async (req, res) => {
                 send(event);
               },
               controller.signal,
+              domain,
             ),
           ),
         );
         const recordingId = await saveRecording(traces);
+        for (const trace of traces) recordRun(trace, "live");
         send({ type: "session.complete", traces, replay: false, recordingId });
       }
     } catch (error) {

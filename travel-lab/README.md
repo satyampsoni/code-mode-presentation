@@ -4,6 +4,35 @@ A working local NitroStack 1.1.3 engineering demonstration. The browser drives a
 
 All travel data is deterministic sample data. Nothing here books tickets or reads real flight availability.
 
+## UniPay Assist (the stage demo)
+
+`/demo` is UniPay Assist, the console a bank's risk analyst would use. The engineer lab described in the rest of this file now lives at `/demo/lab` and still drives the travel tools.
+
+The console runs the same NitroStack server with `LAB_DOMAIN=lifafa`, which swaps the travel tools for ten UPI tools (`src/lifafa.tools.ts`) over a synthetic ledger (`src/lifafa.data.ts`):
+
+- **The ledger is generated, not stored.** Payments come from a seed per account and calendar day, so the data is stable within a day, new payments appear as the clock moves, and the 13-week history rolls forward daily. Four named accounts form the review queue; 1,200 generated accounts fill the "payments arriving" feed. No name or payment is real.
+- **History is paged one week per call**, with opaque cursors. Tool calling has to read 13 pages in 13 model turns; Code Mode loops inside the sandbox. That is where the measured difference comes from.
+- **Runs are real.** The answer card, turn strip, token counts and times come from the actual execution, live or replayed from a saved recording.
+- **Fleet view** counts finished requests since the agent started. "Replay recorded traffic" feeds saved real UniPay runs into it at random intervals (it stops itself after ten minutes). The same counters are exported to Prometheus as `agent_fleet_*_total` and shown on the `lifafa-assist` Grafana dashboard.
+
+**Warehouse (Exasol).** The UniPay tools include `exasol_schema` and `exasol_query` over three tables, `accounts`, `payments` and `watchlist` (`src/lifafa.warehouse.ts`). Dispute and device records are deliberately not in the warehouse: they come from one-item-per-call APIs, which is the per-row follow-up work Code Mode keeps out of the model's context.
+
+- With `EXASOL_HOST`, `EXASOL_USER` and `EXASOL_PASSWORD` in `.env.local` (optional: `EXASOL_PORT`, default 8563; `EXASOL_SCHEMA`, default `UNIPAY`; `EXASOL_TLS_INSECURE=1` for a self-signed certificate), queries run in Exasol through `@exasol/exasol-driver-ts`. Load the data first with `npm run seed:exasol`: it creates the schema and tables and inserts the generated ledger (about 545,000 rows). Verified on 3 December 2026 against Exasol Personal running locally on macOS (`exasol install local`, launcher from https://www.exasol.com/install/): the seed loaded 547,554 rows in 81 s and both modes answered from the `UNIPAY` schema. Exasol Personal uses a self-signed certificate, so set `EXASOL_TLS_INSECURE=1`; its `sys` password is in `~/.exasol/launcher/deployments/default/secrets.json`. The tables are a snapshot taken when you seed, while the payments feed keeps moving, so re-run the seed on the day of the talk. `exasol stop` and `exasol start` control the local database VM.
+- Without those variables the same tables are served from a local SQLite file built once a day in `/tmp`. The console and every query result say "stand-in" in that case; nothing claims to be Exasol when it is not.
+
+The question pool is built around that split: SQL narrows 545,000 payments to the rows that matter, then each row needs an API call. Measured with Claude Sonnet at 100 tools on the lead question (188 dispute checks): tool calling 329,750 input tokens in 81 s, Code Mode 22,260 in 19 s, same verified answer. With 10 tools and questions one SQL statement can answer, the two modes are close; the gap comes from catalog size and per-row follow-ups.
+
+**Live model.** With `MODEL_PROVIDER=claude` in `.env.local`, every run thinks with Claude through the `claude` CLI signed in on this machine (`src/claude-runner.ts`); `CLAUDE_MODEL` picks the model (default `sonnet`). Claude Code runs headless with its built-in tools, user settings, hooks and tool search switched off, so the model sees only the lab's system prompt and the MCP tools of the chosen mode. Remove the line to go back to the OpenAI-compatible provider. Input tokens count the whole prompt of every turn, including the part served from the prompt cache; cost is Claude Code's list-price figure, not a bill.
+
+Record the question pool once on the machine you will present from, so the recorded fallback and the fleet view have data:
+
+```sh
+npm run record:lifafa          # every question in the pool
+npm run record:lifafa -- 0 2   # only those question numbers
+```
+
+With Claude, a tool-calling run of a pool question takes about 30 s and a Code Mode run about 10 s. On a rate-limited free provider tool calling can take five minutes; use the recorded comparison there.
+
 ## Install and launch
 
 From the repository root:

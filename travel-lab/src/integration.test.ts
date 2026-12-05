@@ -307,3 +307,49 @@ test('conference result validation rejects a fare analysis that misses the wareh
  assert.match(mainResultError({...trace,answer:{cheapestMonth:expected.cheapestMonth,airlines:expected.airlines.map(a=>({...a,fare:1}))}})||'',/validation failed/i);
  assert.equal(mainResultError({...trace,prompt:'Show the cancellation policy'}),undefined);
 });
+
+// ── UniPay UPI domain ──
+import { expectedFlagged, ledgerFeed, paymentWeek } from "./lifafa.data.js";
+const unipayScript = `let cursor; let scanned = 0; const flagged = [];
+do {
+  const page = await callTool('list_payments', cursor ? {vpa:'rahul@okhdfcbank', minAmountInr:100000, cursor} : {vpa:'rahul@okhdfcbank', minAmountInr:100000});
+  scanned += page.scanned; flagged.push(...page.payments); cursor = page.nextCursor;
+} while (cursor);
+const screens = await Promise.all([...new Set(flagged.map(p => p.payee))].map(name => callTool('screen_payee', {name})));
+return {scannedPayments: scanned, flagged: flagged.map(p => ({payee: p.payee, amountInr: p.amountInr, date: p.date, listed: screens.find(s => s.name === p.payee).listed})).sort((a, b) => b.amountInr - a.amountInr)};`;
+test("UniPay: 13 weekly pages by tool calling and one sandbox script agree with the ledger", async () => {
+  const traditional = await connectMcp("traditional", 10, undefined, "lifafa"),
+    code = await connectMcp("code", 100, undefined, "lifafa");
+  try {
+    assert.equal((await traditional.client.listTools()).tools.length, 10);
+    assert.deepEqual((await code.client.listTools()).tools.map((t) => t.name), ["search", "get_schema", "execute"]);
+    const flagged: { payee: string; amountInr: number }[] = [];
+    let cursor: string | undefined, pages = 0;
+    do {
+      const page = assertSuccess(
+        await traditional.client.callTool({ name: "list_payments", arguments: { vpa: "rahul@okhdfcbank", minAmountInr: 100000, ...(cursor ? { cursor } : {}) } }),
+      ) as { payments: { payee: string; amountInr: number }[]; nextCursor: string | null };
+      flagged.push(...page.payments);
+      cursor = page.nextCursor || undefined;
+      pages++;
+    } while (cursor);
+    assert.equal(pages, 13);
+    const expected = expectedFlagged("rahul@okhdfcbank", 100000);
+    assert.deepEqual(flagged.map((p) => p.payee).sort(), expected.map((p) => p.payee).sort());
+    assert.deepEqual(expected.filter((p) => p.listed).map((p) => p.payee), ["Apex Interiors"]);
+    const scripted = assertSuccess(await code.client.callTool({ name: "execute", arguments: { code: unipayScript } })) as { flagged: unknown[] };
+    assert.deepEqual(scripted.flagged, expected);
+    const invented = await traditional.client.callTool({ name: "list_payments", arguments: { vpa: "rahul@okhdfcbank", cursor: "wk5-guess" } });
+    assert.equal((invented as { isError?: boolean }).isError, true);
+  } finally {
+    await traditional.close();
+    await code.close();
+  }
+});
+test("UniPay: the ledger is stable for one instant and grows as the clock moves", () => {
+  const noon = Date.UTC(2026, 11, 3, 12);
+  assert.deepEqual(paymentWeek("rahul@okhdfcbank", undefined, {}, noon), paymentWeek("rahul@okhdfcbank", undefined, {}, noon));
+  const early = ledgerFeed(noon), later = ledgerFeed(noon + 3 * 3600_000);
+  assert.ok(later.paymentsToday > early.paymentsToday);
+  assert.equal(early.networkAccounts, 1204);
+});

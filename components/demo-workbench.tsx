@@ -45,6 +45,7 @@ interface RecordingInfo {
   prompt: string;
   catalogSize: number;
   model: string;
+  domain?: string;
   modes: Mode[];
 }
 interface Status {
@@ -143,6 +144,8 @@ export default function DemoWorkbench() {
       const r = await fetch("/api/demo/status");
       const s = await r.json();
       if (!r.ok) throw new Error(s.error);
+      // This lab drives the travel tools; UniPay recordings belong to the Assist console.
+      s.recordings = s.recordings.filter((r: RecordingInfo) => r.domain !== "lifafa");
       setStatus(s);
       if (s.executionMode === "recorded") setReplay(true);
       setError("");
@@ -380,7 +383,7 @@ export default function DemoWorkbench() {
   return (
     <main className="lab-shell" data-theme={theme}>
       <header className="lab-header">
-        <a className="brand nitrostack-lab-brand" href="/?slide=15">
+        <a className="brand nitrostack-lab-brand" href="/?slide=21">
           <img src="/nitrostack-logo.png" alt="" width={25} height={25} />
           <span>
             NitroStack <span className="brand-light"> / execution lab</span>
@@ -404,7 +407,7 @@ export default function DemoWorkbench() {
           >
             {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
           </button>
-          <a className="back-to-talk" href="/?slide=15">
+          <a className="back-to-talk" href="/?slide=21">
             <ArrowLeft size={14} /> Back to the talk
           </a>
         </div>

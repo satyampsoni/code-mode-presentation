@@ -266,7 +266,7 @@ export default function Presentation() {
       <div className="presentation-main">
         <div className="stage-area" ref={area}>
           <div
-            data-slide={index}
+            data-slide={slide.id}
             className="slide-canvas"
             style={{ transform: `scale(${scale})` }}
           >
@@ -279,7 +279,7 @@ export default function Presentation() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.2 }}
               >
-                {index > 0 && index !== 6 && index !== 9 && index !== 10 && index < slides.length - 1 && (
+                {!slide.bare && (
                   <header className="slide-header">
                     <div className="slide-eyebrow">
                       <span>{slide.section}</span>
@@ -288,7 +288,7 @@ export default function Presentation() {
                     <h2>{slide.title}</h2>
                   </header>
                 )}
-                <SlideContent index={index} />
+                <SlideContent id={slide.id} />
               </motion.div>
             </AnimatePresence>
             <div className="canvas-footer">

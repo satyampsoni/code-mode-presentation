@@ -11,3 +11,4 @@ observability/metrics
 research
 docs/images
 *.tsbuildinfo
+script.md

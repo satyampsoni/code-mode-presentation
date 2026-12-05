@@ -7,7 +7,7 @@
     "live"
   ],
   "schemaVersion": 41,
-  "version": 8,
+  "version": 13,
   "editable": false,
   "refresh": "2s",
   "time": {
@@ -300,7 +300,7 @@
     },
     {
       "id": 4,
-      "title": "Underlying tool calls",
+      "title": "Model tool calls",
       "type": "stat",
       "gridPos": {
         "x": 18,
@@ -315,7 +315,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(label_replace((agent_demo_measurement{source=\"recorded\",recording_id=\"$recording\",metric=\"toolCalls\"}), \"mode\", \"Code Mode\", \"mode\", \"code\"), \"mode\", \"Tool Calling\", \"mode\", \"traditional\")",
+          "expr": "label_replace(label_replace((agent_demo_measurement{source=\"recorded\",recording_id=\"$recording\",metric=\"modelToolCalls\"}), \"mode\", \"Code Mode\", \"mode\", \"code\"), \"mode\", \"Tool Calling\", \"mode\", \"traditional\")",
           "legendFormat": "{{mode}}",
           "instant": false,
           "range": true,
@@ -1299,7 +1299,7 @@
     {
       "id": 22,
       "type": "timeseries",
-      "title": "Tool calls over time",
+      "title": "Model tool calls over time",
       "gridPos": {
         "x": 0,
         "y": 22,
@@ -1313,7 +1313,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "label_replace(label_replace((agent_demo_measurement{source=\"recorded\",recording_id=\"$recording\",metric=\"toolCalls\"}), \"mode\", \"Code Mode\", \"mode\", \"code\"), \"mode\", \"Tool Calling\", \"mode\", \"traditional\")",
+          "expr": "label_replace(label_replace((agent_demo_measurement{source=\"recorded\",recording_id=\"$recording\",metric=\"modelToolCalls\"}), \"mode\", \"Code Mode\", \"mode\", \"code\"), \"mode\", \"Tool Calling\", \"mode\", \"traditional\")",
           "legendFormat": "{{mode}}",
           "instant": false,
           "range": true,
@@ -1616,7 +1616,7 @@
         },
         {
           "refId": "D",
-          "expr": "label_replace(label_replace((agent_demo_measurement{source=\"recorded\",recording_id=\"$recording\",metric=\"toolCalls\"}), \"mode\", \"Code Mode\", \"mode\", \"code\"), \"mode\", \"Tool Calling\", \"mode\", \"traditional\")",
+          "expr": "label_replace(label_replace((agent_demo_measurement{source=\"recorded\",recording_id=\"$recording\",metric=\"modelToolCalls\"}), \"mode\", \"Code Mode\", \"mode\", \"code\"), \"mode\", \"Tool Calling\", \"mode\", \"traditional\")",
           "legendFormat": "tool calls \u00b7 {{mode}}",
           "instant": true,
           "range": false,
